@@ -167,7 +167,7 @@ impl PixilMaterial for PixilDefaultMaterial {
                     layout: create_pipeline(&RenderPipelineDescriptor {
                         label: "pixil default pipeline asset".into(),
                         layout: Some(&create_pipeline_layout(&PipelineLayoutDescriptor {
-                            label: "pixil temp".into(),
+                            label: "pixil default pipeline asset descriptor".into(),
                             bind_group_layouts: &[
                                 &view_layout.get().layout,
                                 &transform_layout.get().layout,

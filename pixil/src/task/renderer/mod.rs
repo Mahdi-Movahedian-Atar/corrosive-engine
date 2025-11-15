@@ -26,6 +26,7 @@ use corrosive_ecs_renderer_backend::wgpu::{BindGroup, BindGroupDescriptor, BindG
 use corrosive_ecs_renderer_backend::winit::event::WindowEvent;
 use glam::Vec4;
 use std::sync::atomic::Ordering;
+use std::time::Instant;
 use std::sync::{Arc, LazyLock};
 
 #[repr(align(16))]
@@ -37,7 +38,6 @@ struct Cluster {
 }
 pub static DYNAMIC_OBJECTS: RenderSet<(PixilDynamicObjectData)> = RenderSet::new();
 pub static DYNAMIC_LIGHTS: LazyLock<OrderedSet> = LazyLock::new(|| OrderedSet::new(720));
-
 pub static COLOR_PALLET: LazyLock<ColorPallet> = LazyLock::new(|| ColorPallet::new());
 
 struct RenderPixilNode {
@@ -66,6 +66,7 @@ impl RenderNode for RenderPixilNode {
         view: &TextureView,
         depth_view: &TextureView,
     ) {
+        let start = Instant::now();
         {
             let size = self.render_settings.f_write().grid_size;
             let lock = DYNAMIC_LIGHTS.data.lock().unwrap();
@@ -183,6 +184,9 @@ impl RenderNode for RenderPixilNode {
             render_pass.set_bind_group(0, &self.render_bind_group, &[]);
             render_pass.draw(0..3, 0..1);
         }
+        let duration = start.elapsed(); // ⏹️ Get elapsed time
+
+        //println!("Time taken: {:?}", duration.as_secs_f64());
     }
 }
 

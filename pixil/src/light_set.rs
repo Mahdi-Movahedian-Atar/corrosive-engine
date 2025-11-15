@@ -25,7 +25,7 @@ struct DirectionalLightShadowMapData{
     padding:f32,
 }
 
-pub(crate) struct DynamicLightSet {
+pub struct DynamicLightSet {
     point_light_available_ids: Vec<u32>,
     point_light_len: u32,
     point_light_data: Buffer,
@@ -51,9 +51,9 @@ pub(crate) struct DynamicLightSet {
     frustum_corners: [[Vec3; 8];3],
     pub(crate) shadows_texture_size: u32,
     pub(crate) bind_group_compute: BindGroup,
-    pub(crate) bind_group_fragment: BindGroup,
+    pub bind_group_fragment: BindGroup,
     pub(crate) bind_group_compute_layout: BindGroupLayout,
-    pub(crate) bind_group_fragment_layout: BindGroupLayout,
+    pub bind_group_fragment_layout: BindGroupLayout,
 }
 impl DynamicLightSet {
     pub fn allocate_point_light(&mut self, size: u32) {

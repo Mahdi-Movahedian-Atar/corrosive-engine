@@ -5,7 +5,7 @@ use corrosive_ecs_renderer_backend::public_functions::create_bind_group_layout;
 use corrosive_ecs_renderer_backend::wgpu::{BindGroupLayoutDescriptor, BindGroupLayoutEntry, BindingType, BufferAddress, BufferBindingType, ShaderStages, VertexAttribute, VertexBufferLayout, VertexFormat, VertexStepMode};
 use crate::mesh::Vertex;
 
-pub(crate) fn view_bind_group_layout() -> Cache<BindGroupLayoutAsset> {
+pub fn view_bind_group_layout() -> Cache<BindGroupLayoutAsset> {
     CacheServer::get_or_add(static_hasher!("ViewBindGroupLayout"), || {
         Ok(BindGroupLayoutAsset {
             layout: create_bind_group_layout(&BindGroupLayoutDescriptor {
@@ -76,7 +76,7 @@ pub(crate) fn view_bind_group_layout() -> Cache<BindGroupLayoutAsset> {
         })
     })
 }
-pub(crate) fn transform_bind_group_layout() -> Cache<BindGroupLayoutAsset> {
+pub fn transform_bind_group_layout() -> Cache<BindGroupLayoutAsset> {
     CacheServer::get_or_add(static_hasher!("PixilTransformBindGroupLayout"), || {
         Ok(BindGroupLayoutAsset {
             layout: create_bind_group_layout(&BindGroupLayoutDescriptor {
@@ -95,7 +95,7 @@ pub(crate) fn transform_bind_group_layout() -> Cache<BindGroupLayoutAsset> {
         })
     })
 }
-pub(crate) const VERTEX_BUFFER_LAYOUT: [VertexBufferLayout; 1] = [VertexBufferLayout {
+pub const VERTEX_BUFFER_LAYOUT: [VertexBufferLayout; 1] = [VertexBufferLayout {
     array_stride: size_of::<Vertex>() as BufferAddress,
     step_mode: VertexStepMode::Vertex,
     attributes: &[
@@ -108,6 +108,11 @@ pub(crate) const VERTEX_BUFFER_LAYOUT: [VertexBufferLayout; 1] = [VertexBufferLa
             format: VertexFormat::Float32x3,
             offset: size_of::<[f32; 3]>() as BufferAddress,
             shader_location: 1,
+        },
+        VertexAttribute {
+            format: VertexFormat::Float32x2,
+            offset: size_of::<[f32; 6]>() as BufferAddress,
+            shader_location: 2,
         },
     ],
 }];

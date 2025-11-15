@@ -8,15 +8,16 @@ use corrosive_ecs_renderer_backend::public_functions::{
     create_buffer_init, get_resolution_bind_group, get_window_ratio, write_to_buffer,
 };
 use corrosive_ecs_renderer_backend::render_graph::{CommandEncoder, Device, Queue, RenderNode};
-use corrosive_ecs_renderer_backend::wgpu::{
-    BufferUsages, Color, LoadOp, Operations, RenderPass, RenderPassColorAttachment,
-    RenderPassDepthStencilAttachment, RenderPassDescriptor, StoreOp,
-};
+use corrosive_ecs_renderer_backend::wgpu::{BufferUsages, Color, IndexFormat, LoadOp, Operations, RenderPass, RenderPassColorAttachment, RenderPassDepthStencilAttachment, RenderPassDescriptor, StoreOp};
 use corrosive_ecs_renderer_backend::{public_functions, wgpu};
 use crossbeam_channel::{unbounded, Receiver, Sender};
 use glam::Mat4;
 use std::cmp::PartialEq;
 use std::sync::atomic::Ordering;
+use crate::render_set::RenderSet;
+use crate::renderer_meta::RenderMeta;
+
+pub static RENDERABLE: RenderSet<RenderMeta> = RenderSet::new();
 struct Renderer2DNode {
     rx: Receiver<()>,
     tx: Sender<RenderPass<'static>>,
@@ -53,6 +54,15 @@ impl RenderNode for Renderer2DNode {
             timestamp_writes: None,
             occlusion_query_set: None,
         });
+
+        for i in RENDERABLE.data.lock().unwrap().enabled.iter() {
+            render_pass.set_pipeline(i.pipeline);
+            render_pass.set_bind_group(0,i.transformation_bind_group,&[]);
+            render_pass.set_bind_group(0,i.material_bind_group,&[]);
+            render_pass.set_vertex_buffer(0, i.mesh_buffer.slice(..));
+            render_pass.set_index_buffer(i.index_buffer.slice(..), IndexFormat::Uint32);
+            render_pass.draw_indexed(0..*i.index_count, 0, 0..1);
+        }
 
         self.tx.send(render_pass.forget_lifetime()).unwrap();
         self.rx.recv().unwrap();

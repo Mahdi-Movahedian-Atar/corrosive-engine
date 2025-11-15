@@ -652,7 +652,7 @@ impl<'a> MovePixil<'a> {
                 self
             }
             Step::Local => {
-                self.to_local();
+                self.to_global();
                 self.set_transition_global(position)
             }
             Step::Error => self,
@@ -679,7 +679,7 @@ impl<'a> MovePixil<'a> {
                 self
             }
             Step::Local => {
-                self.to_local();
+                self.to_global();
                 self.transition_global(position)
             }
             Step::Error => self,
@@ -707,7 +707,7 @@ impl<'a> MovePixil<'a> {
                 self
             }
             Step::Local => {
-                self.to_local();
+                self.to_global();
                 self.set_scale_global(scale)
             }
             Step::Error => self,
@@ -734,7 +734,7 @@ impl<'a> MovePixil<'a> {
                 self
             }
             Step::Local => {
-                self.to_local();
+                self.to_global();
                 self.scale_global(scale)
             }
             Step::Error => self,

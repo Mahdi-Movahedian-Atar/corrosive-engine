@@ -1,6 +1,6 @@
-use crate::comp::Mesh2D;
 use crate::mesh2d::Vertex2D;
 use corrosive_asset_manager::asset_server::{Asset, AssetServer};
+use corrosive_asset_manager::cache_server::CacheServer;
 use corrosive_asset_manager_macro::static_hasher;
 use corrosive_ecs_core::trait_for;
 use corrosive_ecs_core_macro::Component;
@@ -15,18 +15,24 @@ use corrosive_ecs_renderer_backend::wgpu::{
     SamplerDescriptor, ShaderStages, TextureSampleType, TextureViewDescriptor,
     TextureViewDimension,
 };
+use crate::material2d::{Material2D, Material2DWrapper};
+use crate::render_set::RenderData;
+use crate::renderer_meta::RenderMeta;
+use crate::task::RENDERABLE;
 
 #[derive(Component)]
 pub struct Sprite2D {
     offset: [f32; 2],
     texture: Asset<TextureAsset>,
     bind_group_layout_asset: Asset<BindGroupLayoutAsset>,
+    material: Box<dyn Material2DWrapper + Send + Sync>,
     bind_group: BindGroup,
     vertex_buffer: Buffer,
+    id:u32
 }
 trait_for!(trait Mesh2D => Sprite2D);
 impl Sprite2D {
-    pub fn new(texture: Asset<TextureAsset>, offset: [f32; 2]) -> Self {
+    pub fn new(texture: Asset<TextureAsset>, offset: [f32; 2], enabled: bool,material_2d: &Asset<impl Material2D>,) -> Self {
         let diffuse_texture_view = texture
             .get()
             .texture
@@ -65,6 +71,17 @@ impl Sprite2D {
                 }),
             })
         });
+        if enabled {
+
+            RENDERABLE.add_enabled(RenderMeta{
+                pipeline: CacheServer::get_or_add(),
+                material_bind_group: &(),
+                transformation_bind_group: &(),
+                mesh_buffer: &(),
+                index_buffer: &(),
+                index_count: &0,
+            })
+        }
         Sprite2D {
             offset,
             texture,
