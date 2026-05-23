@@ -10,75 +10,19 @@
             "graph",
             "RenderGraph"
           ]
-        },
-        {
-          "Resources": [
-            "renderer2d_data",
-            "Renderer2dData"
-          ]
         }
       ],
       "outputs": []
     },
     {
-      "name": "init_camera",
+      "name": "update_2d_positions",
       "inputs": [
-        {
-          "Resources": [
-            "active_camera",
-            "ActiveCamera2D"
-          ]
-        }
-      ],
-      "outputs": []
-    },
-    {
-      "name": "render_2d",
-      "inputs": [
-        {
-          "Arch": [
-            "meta",
-            [
-              {
-                "Trait": "Mesh2D"
-              },
-              {
-                "Normal": "RendererMeta2D"
-              }
-            ]
-          ]
-        },
-        {
-          "Resources": [
-            "renderer2d_data",
-            "Renderer2dData"
-          ]
-        }
-      ],
-      "outputs": []
-    },
-    {
-      "name": "update_position",
-      "inputs": [
-        {
-          "Arch": [
-            "pos",
-            [
-              {
-                "Normal": "Member<Position2D>"
-              },
-              {
-                "Normal": "RendererMeta2D"
-              }
-            ]
-          ]
-        },
         {
           "Arch": [
             "cam_pos",
             [
               {
-                "Normal": "Member<Position2D>"
+                "Normal": "Member<Position>"
               },
               {
                 "Normal": "LockedRef<Camera2D>"

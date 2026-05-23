@@ -2,7 +2,7 @@ use crate::build::app_scan::{
     AppPackage, DependencyGraph, DependencyType, LogicalExpression, LogicalOperator, TaskType,
 };
 use crate::build::components_scan::ComponentMap;
-use crate::build::tasks_scan::{MemberType, Task, TaskInput, TaskMap, TaskOutput};
+use crate::build::tasks_scan::{MemberTraitType, MemberType, Task, TaskInput, TaskMap, TaskOutput};
 use proc_macro2::{Span, TokenStream};
 use quote::quote;
 use std::collections::{HashMap, HashSet};
@@ -186,12 +186,31 @@ pub fn get_all_archetypes(
                         MemberType::Normal(t) => {
                             vec![t.clone()]
                         }
-                        MemberType::Trait(t) => trait_to_components
-                            .get(t)
-                            .expect("All keys must be present in the HashMap")
-                            .iter()
-                            .map(|x| x.clone())
-                            .collect(),
+                        MemberType::Trait(t) => {
+                            let i = match t {
+                                MemberTraitType::Lock(t) => {t}
+                                MemberTraitType::Ref(t) => {t}
+                                MemberTraitType::LockedRef(t) => {t}
+                                MemberTraitType::Member(t) => {t}
+                                MemberTraitType::Const(t) => {t}
+                            };
+                            trait_to_components
+                                .get(i)
+                                .expect(
+                                    format!("All keys must be present in the HashMap: {}", i).as_str(),
+                                )
+                                .iter()
+                                .map(|x| {
+                                    match t {
+                                        MemberTraitType::Lock(_) => format!("Locked<{}>",x),
+                                        MemberTraitType::Ref(_) => format!("Ref<{}>",x),
+                                        MemberTraitType::LockedRef(_) => format!("LockedRef<{}>",x),
+                                        MemberTraitType::Member(_) => format!("Member<{}>",x),
+                                        MemberTraitType::Const(_) => x.clone()
+                                    }
+                                })
+                                .collect()
+                        },
                     })
                     .collect();
 
@@ -389,7 +408,14 @@ pub fn generate_arch_types(arch_types: &ArchTypes) -> TokenStream {
                             format!("{}", t)
                         }
                         MemberType::Trait(t) => {
-                            format!("dyn {}", t)
+                            match t {
+                                MemberTraitType::Lock(t) => format!("Locked<dyn {} >", t),
+                                MemberTraitType::Ref(t) => format!("Ref<dyn {} >", t),
+                                MemberTraitType::LockedRef(t) => format!("LockedRef<dyn {} >", t),
+                                MemberTraitType::Member(t) => format!("Member<dyn {} >", t),
+                                MemberTraitType::Const(t) => format!("dyn {}", t)
+                            }
+
                         }
                     }
                     .as_str(),
@@ -976,16 +1002,16 @@ fn generate_app_task_body<'a>(
                 || task_options[task_name].0 == TaskType::Sync
             {
                 code = quote! {
-                    s.spawn(|| {
+                    thread::Builder::new().name(#task_name.to_string()).spawn_scoped(s,|| {
                         #start_signal
                         #dependency
                         #code
                         #end_signal
-                    });
+                    }).expect(format!("Failed to create a thread for {}",#task_name).as_str());
                 }
             } else {
                 code = quote! {
-                    s.spawn(|| {
+                    thread::Builder::new().name(#task_name.to_string()).spawn_scoped(s,|| {
                         #long_task_handle
                         loop {
                             #start_signal
@@ -993,7 +1019,7 @@ fn generate_app_task_body<'a>(
                             #code
                             #end_signal
                         }
-                    });
+                    }).expect(format!("Failed to create a thread for {}",#task_name).as_str());
                 }
             }
         }

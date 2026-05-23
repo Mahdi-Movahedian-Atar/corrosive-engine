@@ -22,7 +22,18 @@ use corrosive_ecs_renderer_backend::public_functions::{
 use corrosive_ecs_renderer_backend::render_graph::{CommandEncoder, Device, Queue, RenderNode};
 use corrosive_ecs_renderer_backend::wgpu;
 use corrosive_ecs_renderer_backend::wgpu::util::RenderEncoder;
-use corrosive_ecs_renderer_backend::wgpu::{BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, BindGroupLayoutDescriptor, BindGroupLayoutEntry, BindingType, BlendState, Buffer, BufferAddress, BufferBindingType, BufferDescriptor, BufferUsages, Color, ColorTargetState, ColorWrites, ComputePassDescriptor, ComputePipeline, ComputePipelineDescriptor, Extent3d, FragmentState, IndexFormat, LoadOp, Operations, PipelineLayoutDescriptor, PrimitiveState, PrimitiveTopology, RenderBundle, RenderBundleEncoder, RenderPassColorAttachment, RenderPassDepthStencilAttachment, RenderPassDescriptor, RenderPipeline, RenderPipelineDescriptor, SamplerDescriptor, ShaderModuleDescriptor, ShaderSource, ShaderStages, StoreOp, Texture, TextureDescriptor, TextureDimension, TextureSampleType, TextureUsages, TextureView, TextureViewDescriptor, TextureViewDimension, VertexState};
+use corrosive_ecs_renderer_backend::wgpu::{
+    BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, BindGroupLayoutDescriptor,
+    BindGroupLayoutEntry, BindingType, BlendState, Buffer, BufferAddress, BufferBindingType,
+    BufferDescriptor, BufferUsages, Color, ColorTargetState, ColorWrites, ComputePassDescriptor,
+    ComputePipeline, ComputePipelineDescriptor, Extent3d, FragmentState, IndexFormat, LoadOp,
+    Operations, PipelineLayoutDescriptor, PrimitiveState, PrimitiveTopology, RenderBundle,
+    RenderBundleEncoder, RenderPassColorAttachment, RenderPassDepthStencilAttachment,
+    RenderPassDescriptor, RenderPipeline, RenderPipelineDescriptor, SamplerDescriptor,
+    ShaderModuleDescriptor, ShaderSource, ShaderStages, StoreOp, Texture, TextureDescriptor,
+    TextureDimension, TextureSampleType, TextureUsages, TextureView, TextureViewDescriptor,
+    TextureViewDimension, VertexState,
+};
 use corrosive_ecs_renderer_backend::winit::event::WindowEvent;
 use glam::Vec4;
 use std::sync::atomic::Ordering;
@@ -86,44 +97,51 @@ impl RenderNode for RenderPixilNode {
 
             compute_pass.set_pipeline(&self.lights_pipeline);
             compute_pass.set_bind_group(0, &self.light_bind_group, &[]);
-            compute_pass.set_bind_group(
-                1,
-                &lock.bind_group_compute,
-                &[],
-            );
+            compute_pass.set_bind_group(1, &lock.bind_group_compute, &[]);
             compute_pass.dispatch_workgroups(size[0], size[1], size[2]);
-
         }
         {
             let lock = DYNAMIC_LIGHTS.data.lock().unwrap();
-            for i in lock.directional_light_shadow_map_enabled.iter().enumerate(){
-            if *i.1{
-                for j in (0..3){
-                    let mut render_pass = encoder.begin_render_pass(&RenderPassDescriptor {
-                        label: Some(&format!("Directional Light Shadow Pass Cascade {}_{}", i.0,j)),
-                        color_attachments: &[],
-                        depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                            view: &lock.directional_light_shadow_map_texture_views[i.0][j],
-                            depth_ops: Some(wgpu::Operations {
-                                load: wgpu::LoadOp::Clear(1.0),
-                                store: wgpu::StoreOp::Store,
-                            }),
-                            stencil_ops: None,
-                        }),
-                        timestamp_writes: None,
-                        occlusion_query_set: None,
-                    });
-                    for k in DYNAMIC_OBJECTS.data.lock().unwrap().enabled.iter() {
-                        render_pass.set_pipeline(&lock.directional_light_shadow_map_pipeline_layout);
-                        render_pass.set_bind_group(0,&lock.directional_light_shadow_map_bind_groups[i.0][j],&[]);
-                        render_pass.set_bind_group(1, &k.transform_bind_group, &[]);
-                        render_pass.set_vertex_buffer(0, k.vertex_buffer.slice(..));
-                        render_pass.set_index_buffer(k.index_buffer.slice(..), IndexFormat::Uint32);
-                        render_pass.draw_indexed(0..*k.count, 0, 0..1);
+            for i in lock.directional_light_shadow_map_enabled.iter().enumerate() {
+                if *i.1 {
+                    for j in (0..3) {
+                        let mut render_pass = encoder.begin_render_pass(&RenderPassDescriptor {
+                            label: Some(&format!(
+                                "Directional Light Shadow Pass Cascade {}_{}",
+                                i.0, j
+                            )),
+                            color_attachments: &[],
+                            depth_stencil_attachment: Some(
+                                wgpu::RenderPassDepthStencilAttachment {
+                                    view: &lock.directional_light_shadow_map_texture_views[i.0][j],
+                                    depth_ops: Some(wgpu::Operations {
+                                        load: wgpu::LoadOp::Clear(1.0),
+                                        store: wgpu::StoreOp::Store,
+                                    }),
+                                    stencil_ops: None,
+                                },
+                            ),
+                            timestamp_writes: None,
+                            occlusion_query_set: None,
+                        });
+                        for k in DYNAMIC_OBJECTS.data.lock().unwrap().enabled.iter() {
+                            render_pass
+                                .set_pipeline(&lock.directional_light_shadow_map_pipeline_layout);
+                            render_pass.set_bind_group(
+                                0,
+                                &lock.directional_light_shadow_map_bind_groups[i.0][j],
+                                &[],
+                            );
+                            render_pass.set_bind_group(1, &k.transform_bind_group, &[]);
+                            render_pass.set_vertex_buffer(0, k.vertex_buffer.slice(..));
+                            render_pass
+                                .set_index_buffer(k.index_buffer.slice(..), IndexFormat::Uint32);
+                            render_pass.draw_indexed(0..*k.count, 0, 0..1);
+                        }
                     }
                 }
             }
-        }}
+        }
         {
             let lock = self.render_settings.f_read();
             let mut render_pass = encoder.begin_render_pass(&RenderPassDescriptor {
@@ -278,7 +296,7 @@ pub fn start_pixil_renderer(
                 ty: BindingType::Texture {
                     multisampled: false,
                     view_dimension: TextureViewDimension::D2,
-                    sample_type: TextureSampleType::Float {filterable: true},
+                    sample_type: TextureSampleType::Float { filterable: true },
                     //sample_type: TextureSampleType::Depth,
                 },
                 count: None,

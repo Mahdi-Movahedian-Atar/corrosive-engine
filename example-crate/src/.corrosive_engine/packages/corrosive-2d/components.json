@@ -14,6 +14,23 @@
       ]
     },
     {
+      "path": "C:\\Users\\Movahedians\\Documents\\Project\\corrosive-engine\\corrosive-2d/src/comp\\line2d",
+      "sub_maps": [],
+      "components": []
+    },
+    {
+      "path": "C:\\Users\\Movahedians\\Documents\\Project\\corrosive-engine\\corrosive-2d/src/comp\\navigation_2d",
+      "sub_maps": [],
+      "components": [
+        {
+          "Component": "NavigationMesh"
+        },
+        {
+          "Component": "NavMeshAgent"
+        }
+      ]
+    },
+    {
       "path": "C:\\Users\\Movahedians\\Documents\\Project\\corrosive-engine\\corrosive-2d/src/comp\\sprite2d",
       "sub_maps": [],
       "components": [
@@ -22,7 +39,7 @@
         },
         {
           "TraitFor": [
-            "Mesh2D",
+            "UpdatePosition",
             [
               "Sprite2D"
             ]
@@ -31,18 +48,5 @@
       ]
     }
   ],
-  "components": [
-    {
-      "Component": "Position2D"
-    },
-    {
-      "Trait": "Mesh2D"
-    },
-    {
-      "Component": "RendererMeta2D"
-    },
-    {
-      "Component": "Renderer2dData"
-    }
-  ]
+  "components": []
 }

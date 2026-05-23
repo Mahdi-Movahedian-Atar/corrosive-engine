@@ -21,15 +21,11 @@ pub use crate::task::update_task;
 pub use crate::task::update_task_signal;
 pub use corrosive_2d::comp::camera2d::ActiveCamera2D;
 pub use corrosive_2d::comp::camera2d::Camera2D;
+pub use corrosive_2d::comp::navigation_2d::NavMeshAgent;
+pub use corrosive_2d::comp::navigation_2d::NavigationMesh;
 pub use corrosive_2d::comp::sprite2d::Sprite2D;
-pub use corrosive_2d::comp::Mesh2D;
-pub use corrosive_2d::comp::Position2D;
-pub use corrosive_2d::comp::Renderer2dData;
-pub use corrosive_2d::comp::RendererMeta2D;
-pub use corrosive_2d::task::init_camera;
-pub use corrosive_2d::task::render_2d;
 pub use corrosive_2d::task::start_2d_renderer;
-pub use corrosive_2d::task::update_position;
+pub use corrosive_2d::task::update_2d_positions;
 pub use corrosive_ecs_core::ecs_core::{
     Arch, Hierarchy, Locked, LockedRef, Member, Ref, Res, State,
 };
@@ -42,6 +38,9 @@ pub use corrosive_egui::task::start_egui;
 pub use corrosive_events::comp::Inputs;
 pub use corrosive_events::task::start_events;
 pub use corrosive_events::task::update_events;
+pub use corrosive_position::comp::Position;
+pub use corrosive_position::comp::UpdatePosition;
+pub use corrosive_position::task::update_position;
 pub use corrosive_ui::comp::UIBuffers;
 pub use corrosive_ui::comp::UIRenderMeta;
 pub use corrosive_ui::comp::UiNode;

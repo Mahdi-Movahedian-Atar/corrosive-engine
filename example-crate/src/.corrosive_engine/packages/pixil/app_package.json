@@ -3,10 +3,10 @@
   "path": "./src",
   "setup_dependency": {
     "dependents": {
-      "Task(run_renderer)": [],
       "Task(start_pixil_renderer)": [
         "Task(run_renderer)"
-      ]
+      ],
+      "Task(run_renderer)": []
     },
     "in_degrees": {
       "Task(start_pixil_renderer)": 0,
@@ -28,7 +28,7 @@
     "in_degrees": {}
   },
   "tasks": {
-    "update_pixil_position": [
+    "update_camera": [
       "Update",
       null
     ],
@@ -36,7 +36,7 @@
       "Setup",
       null
     ],
-    "update_camera": [
+    "update_pixil_position": [
       "Update",
       null
     ]

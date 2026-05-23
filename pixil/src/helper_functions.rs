@@ -1,9 +1,12 @@
+use crate::mesh::Vertex;
 use corrosive_asset_manager::cache_server::{Cache, CacheServer};
 use corrosive_asset_manager_macro::static_hasher;
 use corrosive_ecs_renderer_backend::assets::BindGroupLayoutAsset;
 use corrosive_ecs_renderer_backend::public_functions::create_bind_group_layout;
-use corrosive_ecs_renderer_backend::wgpu::{BindGroupLayoutDescriptor, BindGroupLayoutEntry, BindingType, BufferAddress, BufferBindingType, ShaderStages, VertexAttribute, VertexBufferLayout, VertexFormat, VertexStepMode};
-use crate::mesh::Vertex;
+use corrosive_ecs_renderer_backend::wgpu::{
+    BindGroupLayoutDescriptor, BindGroupLayoutEntry, BindingType, BufferAddress, BufferBindingType,
+    ShaderStages, VertexAttribute, VertexBufferLayout, VertexFormat, VertexStepMode,
+};
 
 pub(crate) fn view_bind_group_layout() -> Cache<BindGroupLayoutAsset> {
     CacheServer::get_or_add(static_hasher!("ViewBindGroupLayout"), || {

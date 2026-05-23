@@ -10,10 +10,12 @@ use corrosive_ecs_renderer_backend::wgpu::*;
 pub trait Material2DWrapper {
     fn get_bind_group(&self) -> &'static BindGroup;
 }
-pub trait Material2D: Material {
+pub trait Material2D: Material + Send + Sync {
     fn generate_wrapper(&self, asset: Asset<Self>) -> Box<dyn Material2DWrapper + Send + Sync>
     where
         Self: Sized;
+
+    fn default() -> Self;
 }
 
 #[derive(Clone, Asset)]
@@ -123,5 +125,9 @@ impl Material2DWrapper for StandardMaterial2DWrapper {
 impl Material2D for StandardMaterial2D {
     fn generate_wrapper(&self, asset: Asset<Self>) -> Box<dyn Material2DWrapper + Send + Sync> {
         Box::new(StandardMaterial2DWrapper { asset })
+    }
+
+    fn default() -> Self {
+        StandardMaterial2D::new(Color::RGB(1.0, 1.0, 1.0))
     }
 }

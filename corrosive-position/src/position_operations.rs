@@ -1,53 +1,52 @@
-use crate::comp::{Depth, Position2D};
+use crate::comp::Position;
 use corrosive_ecs_core::ecs_core::{Member, Reference};
-use glam::Vec2;
-use std::sync::RwLockWriteGuard;
+use glam::{Mat4, Quat, Vec2, Vec3, Vec4, quat};
+use std::ops::Add;
+use std::sync::{RwLockReadGuard, RwLockWriteGuard};
 
-pub struct Move2D<'a> {
-    member: &'a Member<Position2D>,
+pub struct Move<'a> {
+    member: &'a Member<Position>,
     step: Step,
-    lock: Option<RwLockWriteGuard<'a, Reference<Position2D>>>,
+    lock: Lock<'a>,
 }
 pub struct ExpiredValue {}
-#[derive(Eq, PartialEq, Debug)]
-pub enum Step {
+enum Lock<'a> {
+    Lock(RwLockWriteGuard<'a, Reference<Position>>),
+    NotLock,
+}
+impl Lock<'_> {
+    fn drop(mut self) {
+        self = Lock::NotLock
+    }
+    fn unwrap(&mut self) -> &mut Position {
+        match self {
+            Lock::Lock(v) => v.unwrap_mut(),
+            Lock::NotLock => {
+                panic!("Lock does not exists")
+            }
+        }
+    }
+}
+#[derive(PartialEq, Debug)]
+enum Step {
     Local,
-    Global,
-    None,
+    Global((Vec3, Quat, Vec3)),
     Error,
 }
-impl<'a> Move2D<'a> {
-    pub fn start(member: &'a Member<Position2D>) -> Self {
+/*impl<'a> MovePixil<'a> {
+    pub fn start(member: &'a Member<PositionPixil>) -> Self {
         Self {
             member,
             step: Step::None,
             lock: None,
         }
     }
-    pub fn set_depth(mut self, depth: Depth) -> Self {
-        match &mut self.lock {
-            Some(x) => match &mut **x {
-                Reference::Some(t) => {
-                    t.depth = depth;
-                }
-                Reference::Expired => {}
-            },
-            None => match &mut *self.member.dry_f_write() {
-                Reference::Some(t) => {
-                    t.depth = depth;
-                }
-                Reference::Expired => {}
-            },
-        };
-
-        self
-    }
-    pub fn set_rotation_local(mut self, angle: f32) -> Self {
+    pub fn set_rotation_local(mut self, angles: Quat) -> Self {
         match self.step {
             Step::Local => {
                 if let Some(mut t) = self.lock {
                     match &mut *t {
-                        Reference::Some(v) => v.local_rotation = angle,
+                        Reference::Some(v) => v.rotation = angles,
                         Reference::Expired => {}
                     }
                     Self {
@@ -57,23 +56,23 @@ impl<'a> Move2D<'a> {
                     }
                 } else {
                     self.lock = Some(self.member.dry_f_write());
-                    self.set_rotation_local(angle)
+                    self.set_rotation_local(angles)
                 }
             }
-            Step::Global => self.sync_local_from_global().set_rotation_local(angle),
+            Step::Global(..) => self.sync_local_from_global().set_rotation_local(angles),
             Step::None => {
                 self.step = Step::Local;
-                self.set_rotation_local(angle)
+                self.set_rotation_local(angles)
             }
             Step::Error => self,
         }
     }
-    pub fn rotate_local(mut self, angle: f32) -> Self {
+    pub fn rotate_around_local(mut self, angle: f32,axis: Vec3) -> Self {
         match self.step {
             Step::Local => {
                 if let Some(mut t) = self.lock {
                     match &mut *t {
-                        Reference::Some(v) => v.local_rotation += angle,
+                        Reference::Some(v) => v.rotation = v.rotation.add(Quat::from_axis_angle(axis, angle)),
                         Reference::Expired => {}
                     }
                     Self {
@@ -83,23 +82,51 @@ impl<'a> Move2D<'a> {
                     }
                 } else {
                     self.lock = Some(self.member.dry_f_write());
-                    self.rotate_local(angle)
+                    self.rotate_around_local(angle,axis)
                 }
             }
-            Step::Global => self.sync_local_from_global().rotate_local(angle),
+            Step::Global(..) => self.sync_local_from_global().rotate_around_local(angle,axis),
             Step::None => {
                 self.step = Step::Local;
-                self.rotate_local(angle)
+                self.rotate_around_local(angle,axis)
             }
             Step::Error => self,
         }
     }
-    pub fn set_rotation_global(mut self, angle: f32) -> Self {
+    pub fn set_rotation_global(mut self, angles:Quat) -> Self {
+        match self.step {
+            Step::Global(mut d) => {
+                if let Some(mut t) = self.lock {
+                    match &mut *t {
+                        Reference::Some(v) => {
+                            d.1 = angles
+                        },
+                        Reference::Expired => {}
+                    }
+                    Self {
+                        member: self.member,
+                        step: Step::Local,
+                        lock: Some(t),
+                    }
+                } else {
+                    self.lock = Some(self.member.dry_f_write());
+                    self.set_rotation_local(angles)
+                }
+            }
+            Step::Local => self.sync_local_from_global().set_rotation_local(angles),
+            Step::None => {
+                self.step = Step::Global(self.);
+                self.set_rotation_local(angles)
+            }
+            Step::Error => self,
+        }
+    }
+    pub fn rotate_around_global(mut self, angle: f32,axis: Vec3) -> Self {
         match self.step {
             Step::Global => {
                 if let Some(mut t) = self.lock {
                     match &mut *t {
-                        Reference::Some(v) => v.global_rotation = angle,
+                        Reference::Some(v) => v.rotation = v.rotation.add(Quat::from_axis_angle(axis, angle)),
                         Reference::Expired => {}
                     }
                     Self {
@@ -109,49 +136,23 @@ impl<'a> Move2D<'a> {
                     }
                 } else {
                     self.lock = Some(self.member.dry_f_write());
-                    self.set_rotation_global(angle)
+                    self.rotate_around_global(angle,axis)
                 }
             }
-            Step::Local => self.sync_global_from_local().set_rotation_global(angle),
+            Step::Local => self.sync_global_from_local().rotate_around_global(angle,axis),
             Step::None => {
                 self.step = Step::Global;
-                self.set_rotation_global(angle)
+                self.rotate_around_global(angle,axis)
             }
             Step::Error => self,
         }
     }
-    pub fn rotate_global(mut self, angle: f32) -> Self {
-        match self.step {
-            Step::Global => {
-                if let Some(mut t) = self.lock {
-                    match &mut *t {
-                        Reference::Some(v) => v.global_rotation += angle,
-                        Reference::Expired => {}
-                    }
-                    Self {
-                        member: self.member,
-                        step: Step::Global,
-                        lock: Some(t),
-                    }
-                } else {
-                    self.lock = Some(self.member.dry_f_write());
-                    self.rotate_global(angle)
-                }
-            }
-            Step::Local => self.sync_global_from_local().rotate_global(angle),
-            Step::None => {
-                self.step = Step::Global;
-                self.rotate_global(angle)
-            }
-            Step::Error => self,
-        }
-    }
-    pub fn set_transition_local(mut self, x: f32, y: f32) -> Self {
+    pub fn set_transition_local(mut self, x: f32, y: f32,z:f32) -> Self {
         match self.step {
             Step::Local => {
                 if let Some(mut t) = self.lock {
                     match &mut *t {
-                        Reference::Some(v) => v.local_position = Vec2 { x, y },
+                        Reference::Some(v) => v.position = Vec3 { x, y,z },
                         Reference::Expired => {}
                     }
                     Self {
@@ -161,25 +162,26 @@ impl<'a> Move2D<'a> {
                     }
                 } else {
                     self.lock = Some(self.member.dry_f_write());
-                    self.set_transition_local(x, y)
+                    self.set_transition_local(x, y,z)
                 }
             }
-            Step::Global => self.sync_local_from_global().set_transition_local(x, y),
+            Step::Global => self.sync_local_from_global().set_transition_local(x, y,z),
             Step::None => {
                 self.step = Step::Local;
-                self.set_transition_local(x, y)
+                self.set_transition_local(x, y,z)
             }
             Step::Error => self,
         }
     }
-    pub fn transition_local(mut self, x: f32, y: f32) -> Self {
+    pub fn transition_local(mut self, x: f32, y: f32, z:f32) -> Self {
         match self.step {
             Step::Local => {
                 if let Some(mut t) = self.lock {
                     match &mut *t {
                         Reference::Some(v) => {
-                            v.local_position.x += x;
-                            v.local_position.y += y;
+                            v.position.x += x;
+                            v.position.y += y;
+                            v.position.z += z;
                         }
                         Reference::Expired => {}
                     }
@@ -190,23 +192,23 @@ impl<'a> Move2D<'a> {
                     }
                 } else {
                     self.lock = Some(self.member.dry_f_write());
-                    self.transition_local(x, y)
+                    self.transition_local(x, y,z)
                 }
             }
-            Step::Global => self.sync_local_from_global().transition_local(x, y),
+            Step::Global => self.sync_local_from_global().transition_local(x, y,z),
             Step::None => {
                 self.step = Step::Local;
-                self.transition_local(x, y)
+                self.transition_local(x, y,z)
             }
             Step::Error => self,
         }
     }
-    pub fn set_transition_global(mut self, x: f32, y: f32) -> Self {
+    pub fn set_transition_global(mut self, x: f32, y: f32, z:f32) -> Self {
         match self.step {
             Step::Global => {
                 if let Some(mut t) = self.lock {
                     match &mut *t {
-                        Reference::Some(v) => v.global_position = Vec2 { x, y },
+                        Reference::Some(v) => v.position = Vec3 { x, y, z },
                         Reference::Expired => {}
                     }
                     Self {
@@ -216,24 +218,25 @@ impl<'a> Move2D<'a> {
                     }
                 } else {
                     self.lock = Some(self.member.dry_f_write());
-                    self.set_transition_global(x, y)
+                    self.set_transition_global(x, y , z)
                 }
             }
-            Step::Local => self.sync_global_from_local().set_transition_global(x, y),
+            Step::Local => self.sync_global_from_local().set_transition_global(x, y, z),
             Step::None => {
                 self.step = Step::Global;
-                self.set_transition_global(x, y)
+                self.set_transition_global(x, y, z)
             }
             Step::Error => self,
         }
     }
-    pub fn transition_global(mut self, x: f32, y: f32) -> Self {
+    pub fn transition_global(mut self, x: f32, y: f32, z:f32) -> Self {
         match self.step {
             Step::Global => {
                 if let Some(mut t) = self.lock {
                     match &mut *t {
                         Reference::Some(v) => {
                             v.global_position.x += x;
+                            v.global_position.y += y;
                             v.global_position.y += y;
                         }
                         Reference::Expired => {}
@@ -368,7 +371,7 @@ impl<'a> Move2D<'a> {
     }
 
     pub fn finish(mut self) -> Result<(), ExpiredValue> {
-        if self.step == Step::Global {
+        if let Step::Global(_) = self.step {
             if self.sync_local_from_global().step == Step::None {
                 return Ok(());
             }
@@ -380,6 +383,23 @@ impl<'a> Move2D<'a> {
             }
         }
         Err(ExpiredValue {})
+    }
+
+    fn to_global(mut self) -> Self {
+        match &mut self.lock {
+            None => { self.lock = Some(self.member.dry_f_write()); return self.to_global() },
+            Some(t) => {
+                match &*t {
+                    Reference::Some(v) => {
+                        self.step == Step::Global(v.global.to_scale_rotation_translation());
+                    }
+                    Reference::Expired => {
+                        self.step == Step::Error;
+                    }
+                }
+            }
+        }
+        self
     }
     fn sync_global_from_local(mut self) -> Self {
         self.step = Step::None;
@@ -494,6 +514,302 @@ impl<'a> Move2D<'a> {
             }
         } else {
             self
+        }
+    }
+}*/
+impl<'a> Move<'a> {
+    pub fn start(member: &'a Member<Position>) -> Self {
+        let mut lock = member.dry_f_write();
+        if !lock.is_expired() {
+            Self {
+                member,
+                step: Step::Local,
+                lock: Lock::Lock(lock),
+            }
+        } else {
+            Self {
+                member,
+                step: Step::Error,
+                lock: Lock::NotLock,
+            }
+        }
+    }
+    pub fn finish(mut self) -> Result<(), ExpiredValue> {
+        match &self.step {
+            Step::Local => self.to_global(),
+            Step::Global(..) => self.to_local(),
+            _ => {}
+        }
+        self.lock.unwrap().dirty = true;
+        self.lock.drop();
+        self.member.shared_behavior();
+        if self.step == Step::Error {
+            Ok(())
+        } else {
+            Err(ExpiredValue {})
+        }
+    }
+
+    pub fn set_rotation_local(mut self, angles: Quat) -> Self {
+        match self.step {
+            Step::Local => {
+                self.lock.unwrap().rotation = angles;
+                self
+            }
+            Step::Global(..) => {
+                self.to_local();
+                self.set_rotation_local(angles)
+            }
+            Step::Error => self,
+        }
+    }
+    pub fn set_rotation_global(mut self, angles: Quat) -> Self {
+        match self.step {
+            Step::Global((s, mut r, p)) => {
+                r = angles;
+                self.step = Step::Global((s, r, p));
+                self
+            }
+            Step::Local => {
+                self.to_global();
+                self.set_rotation_global(angles)
+            }
+            Step::Error => self,
+        }
+    }
+    pub fn rotate_around_local(mut self, angle: f32, axis: Vec3) -> Self {
+        match self.step {
+            Step::Local => {
+                let mut r = self.lock.unwrap().rotation;
+                self.lock.unwrap().rotation = r * Quat::from_axis_angle(axis, angle);
+                self
+            }
+            Step::Global(..) => {
+                self.to_local();
+                self.rotate_around_local(angle, axis)
+            }
+            Step::Error => self,
+        }
+    }
+    pub fn rotate_around_global(mut self, angle: f32, axis: Vec3) -> Self {
+        match self.step {
+            Step::Global((s, mut r, p)) => {
+                r = r * Quat::from_axis_angle(axis, angle);
+                self.step = Step::Global((s, r, p));
+                self
+            }
+            Step::Local => {
+                self.to_global();
+                self.rotate_around_global(angle, axis)
+            }
+            Step::Error => self,
+        }
+    }
+    pub fn look_at(mut self, target: Vec3) -> Self {
+        match self.step {
+            Step::Global((_, mut r, p)) => {
+                let forward = (target - p).normalize();
+
+                r = Mat4::from_cols(Vec4::X, Vec4::Y, forward.extend(0.0), Vec4::W)
+                    .to_scale_rotation_translation()
+                    .1;
+
+                self
+            }
+            Step::Local => {
+                self.to_global();
+                self.look_at(target)
+            }
+            Step::Error => self,
+        }
+    }
+    pub fn look_at_member(mut self, target: &Member<Position>) -> Self {
+        let target = match &*target.f_read() {
+            Reference::Some(v) => v.global.to_scale_rotation_translation().2,
+            Reference::Expired => return self,
+        };
+        self.look_at(target)
+    }
+
+    pub fn set_transition_local(mut self, position: Vec3) -> Self {
+        match self.step {
+            Step::Local => {
+                self.lock.unwrap().position = position;
+                self
+            }
+            Step::Global(..) => {
+                self.to_local();
+                self.set_transition_local(position)
+            }
+            Step::Error => self,
+        }
+    }
+    pub fn set_transition_global(mut self, position: Vec3) -> Self {
+        match self.step {
+            Step::Global((s, r, mut p)) => {
+                p = position;
+                self.step = Step::Global((s, r, p));
+                self
+            }
+            Step::Local => {
+                self.to_global();
+                self.set_transition_global(position)
+            }
+            Step::Error => self,
+        }
+    }
+    pub fn transition_local(mut self, position: Vec3) -> Self {
+        match self.step {
+            Step::Local => {
+                self.lock.unwrap().position += position;
+                self
+            }
+            Step::Global(..) => {
+                self.to_local();
+                self.transition_local(position)
+            }
+            Step::Error => self,
+        }
+    }
+    pub fn transition_global(mut self, position: Vec3) -> Self {
+        match self.step {
+            Step::Global((s, r, mut p)) => {
+                p += position;
+                self.step = Step::Global((s, r, p));
+                self
+            }
+            Step::Local => {
+                self.to_global();
+                self.transition_global(position)
+            }
+            Step::Error => self,
+        }
+    }
+
+    pub fn set_scale_local(mut self, scale: Vec3) -> Self {
+        match self.step {
+            Step::Local => {
+                self.lock.unwrap().scale = scale;
+                self
+            }
+            Step::Global(..) => {
+                self.to_local();
+                self.set_scale_local(scale)
+            }
+            Step::Error => self,
+        }
+    }
+    pub fn set_scale_global(mut self, scale: Vec3) -> Self {
+        match self.step {
+            Step::Global((mut s, r, p)) => {
+                s = scale;
+                self.step = Step::Global((s, r, p));
+                self
+            }
+            Step::Local => {
+                self.to_global();
+                self.set_scale_global(scale)
+            }
+            Step::Error => self,
+        }
+    }
+    pub fn scale_local(mut self, scale: Vec3) -> Self {
+        match self.step {
+            Step::Local => {
+                self.lock.unwrap().scale += scale;
+                self
+            }
+            Step::Global(..) => {
+                self.to_local();
+                self.scale_local(scale)
+            }
+            Step::Error => self,
+        }
+    }
+    pub fn scale_global(mut self, scale: Vec3) -> Self {
+        match self.step {
+            Step::Global((mut s, r, p)) => {
+                s += scale;
+                self.step = Step::Global((s, r, p));
+                self
+            }
+            Step::Local => {
+                self.to_global();
+                self.scale_global(scale)
+            }
+            Step::Error => self,
+        }
+    }
+
+    fn to_global(&mut self) {
+        match &self.step {
+            Step::Global(_) => {}
+            Step::Error => {}
+            Step::Local => {
+                let s = self.lock.unwrap();
+                let parents_transform = match self.member.get_parent() {
+                    None => {
+                        s.global =
+                            Mat4::from_scale_rotation_translation(s.scale, s.rotation, s.position);
+                        self.step = Step::Global((s.scale, s.rotation, s.position));
+                        return;
+                    }
+                    Some(v) => match &*v.f_read() {
+                        Reference::Some(v) => v.global,
+                        Reference::Expired => {
+                            self.step = Step::Global(s.global.to_scale_rotation_translation());
+                            return;
+                        }
+                    },
+                };
+                s.global = parents_transform
+                    * Mat4::from_scale_rotation_translation(s.scale, s.rotation, s.position);
+                self.step = Step::Global(
+                    (parents_transform
+                        * Mat4::from_scale_rotation_translation(s.scale, s.rotation, s.position))
+                    .to_scale_rotation_translation(),
+                );
+                return;
+            }
+        }
+    }
+    fn to_local(&mut self) {
+        match &self.step {
+            Step::Local => {}
+            Step::Error => {}
+            Step::Global((scale, rotation, position)) => {
+                let s = self.lock.unwrap();
+                let inv_parents_transform = match self.member.get_parent() {
+                    None => {
+                        s.scale = scale.clone();
+                        s.rotation = rotation.clone();
+                        s.position = position.clone();
+                        s.global =
+                            Mat4::from_scale_rotation_translation(*scale, *rotation, *position);
+                        self.step = Step::Local;
+                        return;
+                    }
+                    Some(v) => match &*v.f_read() {
+                        Reference::Some(v) => v.global.inverse(),
+                        Reference::Expired => {
+                            s.scale = scale.clone();
+                            s.rotation = rotation.clone();
+                            s.position = position.clone();
+                            s.global =
+                                Mat4::from_scale_rotation_translation(*scale, *rotation, *position);
+                            self.step = Step::Local;
+                            return;
+                        }
+                    },
+                };
+                let (scale, rotation, translation) =
+                    (inv_parents_transform * s.global).to_scale_rotation_translation();
+                s.scale = scale;
+                s.rotation = rotation;
+                s.position = translation;
+                self.step = Step::Local;
+                return;
+            }
         }
     }
 }

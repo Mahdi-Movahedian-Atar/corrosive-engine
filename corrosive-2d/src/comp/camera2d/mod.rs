@@ -1,11 +1,12 @@
-use crate::comp::Position2D;
+use crate::render::VIEW_MATRIX_BUFFER;
 use corrosive_ecs_core::ecs_core::{LockedRef, Member, Ref, Reference};
 use corrosive_ecs_core_macro::{Component, Resource, State};
 use corrosive_ecs_renderer_backend::public_functions::{
     create_buffer_init, get_window_resolution, write_to_buffer,
 };
-use corrosive_ecs_renderer_backend::wgpu::{Buffer, BufferUsages};
-use glam::Vec2;
+use corrosive_position::comp::Position;
+use glam::{Vec2, Vec3};
+use std::sync::{Arc, Mutex, RwLock};
 
 #[derive(Component, Default)]
 pub struct Camera2D {
@@ -19,12 +20,11 @@ pub struct Camera2D {
 
 #[derive(Resource, Default)]
 pub struct ActiveCamera2D {
-    pub(crate) buffer: Option<(Buffer)>,
-    pub(crate) data: Option<(LockedRef<Camera2D>, Member<Position2D>)>,
+    pub(crate) data: Option<(LockedRef<Camera2D>, Member<Position>)>,
 }
 
 impl ActiveCamera2D {
-    pub fn get_camera_position(&self) -> Option<Member<Position2D>> {
+    pub fn get_camera_position(&self) -> Option<Member<Position>> {
         self.data.as_ref().map(|tuple| tuple.1.clone())
     }
 
@@ -32,10 +32,11 @@ impl ActiveCamera2D {
         self.data
             .as_ref()
             .and_then(|(c, p)| {
-                let mut world_pos = Vec2::new(mouse.1 as f32, mouse.1 as f32)
-                    - Vec2::new(
+                let mut world_pos = Vec3::new(mouse.1 as f32, mouse.1 as f32, 0.0)
+                    - Vec3::new(
                         get_window_resolution().0 as f32,
                         get_window_resolution().1 as f32,
+                        0f32,
                     ) / 2.0;
                 let binding = p.f_read();
                 let camera_lock = match &*binding {
@@ -45,18 +46,26 @@ impl ActiveCamera2D {
                     }
                 };
 
-                world_pos /= Vec2::new(camera_lock.global_scale.x, camera_lock.global_scale.x);
+                world_pos /= Vec3::new(
+                    camera_lock.global_scale().x,
+                    camera_lock.global_scale().x,
+                    0.0,
+                );
 
-                let angle = -camera_lock.global_rotation;
+                let angle = -camera_lock
+                    .global_rotation()
+                    .to_euler(glam::EulerRot::YXZ)
+                    .2;
                 let cos_theta = angle.cos();
                 let sin_theta = angle.sin();
 
-                world_pos = Vec2::new(
+                world_pos = Vec3::new(
                     world_pos.x * cos_theta - world_pos.y * sin_theta,
                     world_pos.x * sin_theta + world_pos.y * cos_theta,
+                    0.0,
                 );
 
-                world_pos += camera_lock.global_position;
+                world_pos += camera_lock.global_position();
 
                 Some((world_pos.x, world_pos.y))
             })
@@ -79,7 +88,7 @@ impl ActiveCamera2D {
                     }
                 };
 
-                world_pos *= Vec2::new(camera_lock.global_scale.x, camera_lock.global_scale.x);
+                world_pos *= Vec2::new(camera_lock.global_scale().x, camera_lock.global_scale().x);
 
                 /*let angle = -camera_lock.global_rotation;
                             let cos_theta = angle.cos();
@@ -97,28 +106,16 @@ impl ActiveCamera2D {
 }
 
 impl ActiveCamera2D {
-    pub fn set_camera(&mut self, camera: &LockedRef<Camera2D>, position: &Member<Position2D>) {
-        self.buffer = None;
-        if let Some(t) = &self.buffer {
+    pub fn set_camera(&mut self, camera: &LockedRef<Camera2D>, position: &Member<Position>) {
+        if let Some(t) = &*VIEW_MATRIX_BUFFER.write().unwrap() {
             match &*position.f_read() {
                 Reference::Some(p) => {
-                    write_to_buffer(t, 0, bytemuck::cast_slice(&[p.view_matrix()]))
+                    write_to_buffer(t, 0, bytemuck::cast_slice(&p.view().to_cols_array()))
                 }
                 Reference::Expired => {
                     return;
                 }
             };
-        } else {
-            self.buffer = Some(match &*position.f_read() {
-                Reference::Some(p) => create_buffer_init(
-                    "2d_camera_buffer",
-                    bytemuck::cast_slice(&[p.view_matrix()]),
-                    BufferUsages::UNIFORM | BufferUsages::COPY_DST,
-                ),
-                Reference::Expired => {
-                    return;
-                }
-            });
         }
         self.data = Some((camera.clone(), position.clone()));
     }

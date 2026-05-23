@@ -124,7 +124,7 @@
         {
           "Hierarchy": [
             "position",
-            "Position2D"
+            "Position"
           ]
         },
         {
@@ -132,25 +132,18 @@
             "active_camera2d",
             "ActiveCamera2D"
           ]
-        },
-        {
-          "Resources": [
-            "active_camera",
-            "ActiveCamera2D"
-          ]
         }
       ],
       "outputs": [
         {
           "Arch": [
-            "Member<Position2D>",
-            "RendererMeta2D",
+            "Member<Position>",
             "Sprite2D"
           ]
         },
         {
           "Arch": [
-            "Member<Position2D>",
+            "Member<Position>",
             "LockedRef<Camera2D>"
           ]
         }
@@ -289,7 +282,9 @@
             "inp",
             [
               {
-                "Trait": "test"
+                "Trait": {
+                  "Const": "test"
+                }
               }
             ]
           ]

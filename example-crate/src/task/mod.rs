@@ -4,10 +4,9 @@ use crate::comp::sub::{MarkedResources, Position3, Position4, StateExample};
 use crate::comp::{test, Position1, Position2};
 use crate::corrosive_engine;
 use corrosive_2d::comp::camera2d::{ActiveCamera2D, Camera2D};
-use corrosive_2d::comp::sprite2d::Sprite2D;
-use corrosive_2d::comp::{sprite2d, Position2D, RendererMeta2D};
+use corrosive_2d::comp::sprite2d;
+use corrosive_2d::comp::sprite2d::{Sprite2D, Sprite2DDescriptor};
 use corrosive_2d::material2d::StandardMaterial2D;
-use corrosive_2d::position2d_operations::Move2D;
 use corrosive_asset_manager::asset_server::{Asset, AssetServer};
 use corrosive_asset_manager_macro::static_hasher;
 use corrosive_ecs_core::ecs_core::{
@@ -19,6 +18,8 @@ use corrosive_ecs_renderer_backend::color::Color;
 use corrosive_ecs_renderer_backend::comp::{StarchMode, WindowOptions};
 use corrosive_ecs_renderer_backend::winit::keyboard::KeyCode;
 use corrosive_events::comp::Inputs;
+use corrosive_position::comp::Position;
+use corrosive_position::position_operations::Move;
 use pixil::color_palette::ColorRange;
 use pixil::comp::camera::{ActivePixilCamera, PixilCamera};
 use pixil::comp::dynamic::PixilDynamicObject;
@@ -194,22 +195,21 @@ pub fn rotate_model(r: Arch<(&PixilDynamicObject, &Member<PositionPixil>)>, delt
 }
 #[task]
 pub fn test2_0(
-    position: Hierarchy<Position2D>,
+    position: Hierarchy<Position>,
     active_camera2d: Res<ActiveCamera2D>,
-    active_camera: Res<ActiveCamera2D>,
 ) -> (
-    RArch<(Member<Position2D>, RendererMeta2D, Sprite2D)>,
-    RArch<(Member<Position2D>, LockedRef<Camera2D>)>,
+    RArch<(Member<Position>, Sprite2D)>,
+    RArch<(Member<Position>, LockedRef<Camera2D>)>,
 ) {
-    let mut a: RArch<(Member<Position2D>, RendererMeta2D, Sprite2D)> = RArch::default();
-    let mut b: RArch<(Member<Position2D>, LockedRef<Camera2D>)> = RArch::default();
-    let new_position = position.new_entry(Position2D::new());
-    Move2D::start(&new_position)
-        .set_scale_local(8.0, 8.0)
-        .set_transition_local(0.0, 0.0)
+    let mut a: RArch<(Member<Position>, Sprite2D)> = RArch::default();
+    let mut b: RArch<(Member<Position>, LockedRef<Camera2D>)> = RArch::default();
+    let new_position = position.new_entry(Position::NEW);
+    Move::start(&new_position)
+        .set_scale_local(Vec3::new(8.0, 8.0, 0.0))
+        .set_transition_local(Vec3::new(0.0, 0.0, 0.0))
         .finish();
 
-    let camera_position = position.new_entry(Position2D::default());
+    let camera_position = position.new_entry(Position::NEW);
     let camera = LockedRef::new(Camera2D {
         right_boundary: Some(2.0),
         top_boundary: Some(2.0),
@@ -222,26 +222,20 @@ pub fn test2_0(
         max_zoom: Some(1.9),*/
         ..Default::default()
     });
-    Move2D::start(&camera_position)
-        .transition_local(1.0, 0.0)
-        .set_scale_local(1.0, 1.0)
+    Move::start(&camera_position)
+        .transition_local(Vec3::new(0.0, 0.0, 0.0))
+        .set_scale_local(Vec3::new(1.0, 1.0, 1.0))
         //.rotate_local(0.5)
         .finish();
-    active_camera
+    active_camera2d
         .f_write()
         .set_camera(&camera, &camera_position);
     b.add((camera_position, camera));
-
-    let rect2d = Sprite2D::new(AssetServer::load("assets/default.jpg"), [0.0, 0.0]);
-    let meta = RendererMeta2D::new(
-        &AssetServer::add(static_hasher!("default"), || {
-            Ok(StandardMaterial2D::new(Default::default()))
-        }),
-        &rect2d,
-        &new_position,
-        &active_camera2d,
+    let rect2d = Sprite2D::new(
+        &AssetServer::load("assets/default.jpg"),
+        &Sprite2DDescriptor::<StandardMaterial2D>::default(),
     );
-    a.add((new_position, meta, rect2d));
+    a.add((new_position, rect2d));
     (a, b)
 }
 
@@ -254,27 +248,31 @@ pub fn move_camera(active_camera: Res<ActiveCamera2D>, input: Res<Inputs>, delta
     };
     let input = input.f_read();
     if input.is_key_held(KeyCode::KeyW) {
-        Move2D::start(&cam_pos)
-            .transition_local(0.0, (1.0 * delta_time) as f32)
+        Move::start(&cam_pos)
+            .transition_local(Vec3::new(0.0, (1.0 * delta_time) as f32, 0.0))
             .finish();
     }
     if input.is_key_held(KeyCode::KeyS) {
-        Move2D::start(&cam_pos)
-            .transition_local(0.0, (-1.0 * delta_time) as f32)
+        Move::start(&cam_pos)
+            .transition_local(Vec3::new(0.0, (-1.0 * delta_time) as f32, 0.0))
             .finish();
     }
     if input.is_key_held(KeyCode::KeyD) {
-        Move2D::start(&cam_pos)
-            .transition_local((1.0 * delta_time) as f32, 0.0)
+        Move::start(&cam_pos)
+            .transition_local(Vec3::new((1.0 * delta_time) as f32, 0.0, 0.0))
             .finish();
     }
     if input.is_key_held(KeyCode::KeyA) {
-        Move2D::start(&cam_pos)
-            .transition_local((-1.0 * delta_time) as f32, 0.0)
+        Move::start(&cam_pos)
+            .transition_local(Vec3::new((-1.0 * delta_time) as f32, 0.0, 0.0))
             .finish();
     }
-    Move2D::start(&cam_pos)
-        .scale_global(input.get_mouse_wheel() * 0.1, input.get_mouse_wheel() * 0.1)
+    Move::start(&cam_pos)
+        .scale_global(Vec3::new(
+            input.get_mouse_wheel() * 0.1,
+            input.get_mouse_wheel() * 0.1,
+            1.0,
+        ))
         .finish();
 }
 

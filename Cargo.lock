@@ -639,6 +639,7 @@ dependencies = [
  "corrosive-ecs-core 0.1.0",
  "corrosive-ecs-core-macro",
  "corrosive-ecs-renderer-backend",
+ "corrosive-position",
  "crossbeam-channel",
  "glam",
 ]
@@ -765,6 +766,7 @@ dependencies = [
  "corrosive-ecs-renderer-backend",
  "corrosive-egui",
  "corrosive-events",
+ "corrosive-position",
  "corrosive-ui",
  "example-crate",
  "pixil",
@@ -777,6 +779,16 @@ dependencies = [
  "corrosive-ecs-core 0.1.0",
  "corrosive-ecs-core-macro",
  "corrosive-ecs-renderer-backend",
+]
+
+[[package]]
+name = "corrosive-position"
+version = "0.1.0"
+dependencies = [
+ "corrosive-asset-manager",
+ "corrosive-ecs-core 0.1.0",
+ "corrosive-ecs-core-macro",
+ "glam",
 ]
 
 [[package]]
@@ -1220,6 +1232,7 @@ dependencies = [
  "corrosive-ecs-renderer-backend",
  "corrosive-egui",
  "corrosive-events",
+ "corrosive-position",
  "corrosive-ui",
  "pixil",
  "rand 0.9.0-beta.1",

@@ -10,6 +10,7 @@ corrosive-ecs-core-macro = { version = "0.1.0", path = "../corrosive-ecs-core-ma
 corrosive-ecs-renderer-backend = {path = "../corrosive-ecs-renderer-backend" }
 corrosive-asset-manager = { version = "0.1.0", path = "../corrosive-asset-manager" }
 corrosive-asset-manager-macro = { version = "0.1.0", path = "../corrosive-asset-manager-macro" }
+corrosive-position = { version = "0.1.0", path = "../corrosive-position" }
 bytemuck = "1.21.0"
 crossbeam-channel = "0.5.14"
 glam = "0.30.3"

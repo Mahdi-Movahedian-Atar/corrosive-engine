@@ -1,4 +1,6 @@
-use crate::helper_functions::{transform_bind_group_layout, view_bind_group_layout, VERTEX_BUFFER_LAYOUT};
+use crate::helper_functions::{
+    VERTEX_BUFFER_LAYOUT, transform_bind_group_layout, view_bind_group_layout,
+};
 use crate::mesh::Vertex;
 use crate::task::renderer::{COLOR_PALLET, DYNAMIC_LIGHTS};
 use corrosive_asset_manager::asset_server::{Asset, AssetServer};
