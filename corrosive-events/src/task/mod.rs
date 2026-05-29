@@ -32,7 +32,7 @@ pub static INPUT_STORAGE: LazyLock<Mutex<InputStorage>> =
 #[task]
 pub fn start_events(window_options: Res<WindowOptions>) {
     window_options
-        .f_write()
+        .write()
         .func
         .push(Arc::new(|app, event_loop, window_id, event| match event {
             WindowEvent::KeyboardInput {
@@ -99,7 +99,7 @@ pub fn start_events(window_options: Res<WindowOptions>) {
 #[task]
 pub fn update_events(input_res: Res<Inputs>) {
     let mut lock = INPUT_STORAGE.lock().unwrap();
-    let mut input_res = input_res.f_write();
+    let mut input_res = input_res.write();
 
     input_res.mouse_position_delta = PhysicalPosition {
         x: input_res.mouse_position.x - lock.mouse_position.x,

@@ -23,8 +23,8 @@ pub fn run_renderer(
     unsafe { STATE = None }
     //todo: default assets
     /*AssetServer::add_default(TextureAsset{texture:Texture::c})*/
-    if re.f_read().0.is_none() {
-        re.f_write().0 = Some(thread::spawn(move || {
+    if re.read().0.is_none() {
+        re.write().0 = Some(thread::spawn(move || {
             env_logger::init();
 
             let mut event_loop_builder = EventLoop::<()>::with_user_event();
@@ -52,6 +52,6 @@ pub fn run_renderer(
 
             event_loop_builder.run_app(&mut app).unwrap();
         }));
-        unsafe { while STATE.is_none() {} }
+        unsafe { while STATE.is_none() {std::hint::spin_loop() } }
     }
 }

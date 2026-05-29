@@ -1,6 +1,6 @@
 pub mod comp;
 pub mod material2d;
-mod mesh2d;
+pub mod mesh2d;
 mod render;
 pub mod task;
 

@@ -2,7 +2,7 @@ use crate::comp::Position;
 use corrosive_ecs_core::ecs_core::{Member, Reference};
 use glam::{Mat4, Quat, Vec2, Vec3, Vec4, quat};
 use std::ops::Add;
-use std::sync::{RwLockReadGuard, RwLockWriteGuard};
+use corrosive_ecs_core::ecs_core::parking_lot::{RwLockReadGuard, RwLockWriteGuard};
 
 pub struct Move<'a> {
     member: &'a Member<Position>,
@@ -519,7 +519,7 @@ enum Step {
 }*/
 impl<'a> Move<'a> {
     pub fn start(member: &'a Member<Position>) -> Self {
-        let mut lock = member.dry_f_write();
+        let mut lock = member.dry_write();
         if !lock.is_expired() {
             Self {
                 member,
@@ -624,7 +624,7 @@ impl<'a> Move<'a> {
         }
     }
     pub fn look_at_member(mut self, target: &Member<Position>) -> Self {
-        let target = match &*target.f_read() {
+        let target = match &*target.read() {
             Reference::Some(v) => v.global.to_scale_rotation_translation().2,
             Reference::Expired => return self,
         };
@@ -754,7 +754,7 @@ impl<'a> Move<'a> {
                         self.step = Step::Global((s.scale, s.rotation, s.position));
                         return;
                     }
-                    Some(v) => match &*v.f_read() {
+                    Some(v) => match &*v.read() {
                         Reference::Some(v) => v.global,
                         Reference::Expired => {
                             self.step = Step::Global(s.global.to_scale_rotation_translation());
@@ -789,7 +789,7 @@ impl<'a> Move<'a> {
                         self.step = Step::Local;
                         return;
                     }
-                    Some(v) => match &*v.f_read() {
+                    Some(v) => match &*v.read() {
                         Reference::Some(v) => v.global.inverse(),
                         Reference::Expired => {
                             s.scale = scale.clone();

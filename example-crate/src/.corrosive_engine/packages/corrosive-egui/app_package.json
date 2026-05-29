@@ -3,10 +3,10 @@
   "path": "./src",
   "setup_dependency": {
     "dependents": {
+      "Task(run_renderer)": [],
       "Task(start_egui)": [
         "Task(run_renderer)"
-      ],
-      "Task(run_renderer)": []
+      ]
     },
     "in_degrees": {
       "Task(start_egui)": 0,

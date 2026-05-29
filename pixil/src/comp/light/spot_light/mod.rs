@@ -33,7 +33,7 @@ impl SpotLight {
         pallet_index: u8,
         enable: bool,
     ) -> Self {
-        let transform_data = match &*position.f_read() {
+        let transform_data = match &*position.read() {
             Reference::Some(t) => (
                 {
                     let d = t.global.to_scale_rotation_translation().2.to_array();

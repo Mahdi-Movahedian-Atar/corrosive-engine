@@ -16,7 +16,19 @@
     {
       "path": "C:\\Users\\Movahedians\\Documents\\Project\\corrosive-engine\\corrosive-2d/src/comp\\line2d",
       "sub_maps": [],
-      "components": []
+      "components": [
+        {
+          "Component": "LineCanvas2D"
+        },
+        {
+          "TraitFor": [
+            "UpdatePosition",
+            [
+              "LineCanvas2D"
+            ]
+          ]
+        }
+      ]
     },
     {
       "path": "C:\\Users\\Movahedians\\Documents\\Project\\corrosive-engine\\corrosive-2d/src/comp\\navigation_2d",

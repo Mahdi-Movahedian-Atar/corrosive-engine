@@ -19,12 +19,12 @@ pub trait Material2D: Material + Send + Sync {
 }
 
 #[derive(Clone, Asset)]
-pub struct StandardMaterial2D {
+pub struct Sprite2DMaterial {
     pub overlay_color: Color,
     overlay_color_buffer: Buffer,
     bind_group: BindGroup,
 }
-impl StandardMaterial2D {
+impl Sprite2DMaterial {
     pub fn new(overlay_color: Color) -> Self {
         let buffer = create_buffer_init(
             "Image2DMaterialOverlayColorBuffer",
@@ -35,7 +35,7 @@ impl StandardMaterial2D {
             overlay_color,
             bind_group: create_bind_group(
                 "Image2DMaterialBingGroup",
-                &StandardMaterial2D::get_bind_group_layout_desc()
+                &Sprite2DMaterial::get_bind_group_layout_desc()
                     .get()
                     .layout,
                 &[BindGroupEntry {
@@ -63,7 +63,7 @@ impl StandardMaterial2D {
     }
 }
 
-impl MaterialDesc for StandardMaterial2D {
+impl MaterialDesc for Sprite2DMaterial {
     fn get_name_desc<'a>() -> &'a str {
         "Image2DMaterial"
     }
@@ -92,7 +92,7 @@ impl MaterialDesc for StandardMaterial2D {
     }
 }
 
-impl Material for StandardMaterial2D {
+impl Material for Sprite2DMaterial {
     fn get_bind_group(&self) -> &BindGroup {
         &self.bind_group
     }
@@ -106,28 +106,142 @@ impl Material for StandardMaterial2D {
     }
 
     fn get_name(&self) -> &str {
-        StandardMaterial2D::get_name_desc()
+        Sprite2DMaterial::get_name_desc()
     }
 
     fn get_bind_group_layout(&self) -> Asset<BindGroupLayoutAsset> {
-        StandardMaterial2D::get_bind_group_layout_desc()
+        Sprite2DMaterial::get_bind_group_layout_desc()
     }
 }
 
-struct StandardMaterial2DWrapper {
-    asset: Asset<StandardMaterial2D>,
+struct Sprite2DMaterialWrapper {
+    asset: Asset<Sprite2DMaterial>,
 }
-impl Material2DWrapper for StandardMaterial2DWrapper {
+impl Material2DWrapper for Sprite2DMaterialWrapper {
     fn get_bind_group(&self) -> &'static BindGroup {
         self.asset.get().get_bind_group()
     }
 }
-impl Material2D for StandardMaterial2D {
+impl Material2D for Sprite2DMaterial {
     fn generate_wrapper(&self, asset: Asset<Self>) -> Box<dyn Material2DWrapper + Send + Sync> {
-        Box::new(StandardMaterial2DWrapper { asset })
+        Box::new(Sprite2DMaterialWrapper { asset })
     }
 
     fn default() -> Self {
-        StandardMaterial2D::new(Color::RGB(1.0, 1.0, 1.0))
+        Sprite2DMaterial::new(Color::RGB(1.0, 1.0, 1.0))
+    }
+}
+//Line
+#[derive(Clone, Asset)]
+pub struct Line2DMaterial {
+    pub overlay_color: Color,
+    overlay_color_buffer: Buffer,
+    bind_group: BindGroup,
+}
+impl Line2DMaterial {
+    pub fn new(overlay_color: Color) -> Self {
+        let buffer = create_buffer_init(
+            "Image2DMaterialOverlayColorBuffer",
+            &overlay_color.to_bytes(),
+            BufferUsages::UNIFORM,
+        );
+        Self {
+            overlay_color,
+            bind_group: create_bind_group(
+                "Line2DMaterialMaterialBingGroup",
+                &Sprite2DMaterial::get_bind_group_layout_desc()
+                    .get()
+                    .layout,
+                &[BindGroupEntry {
+                    binding: 0,
+                    resource: buffer.as_entire_binding(),
+                }],
+            ),
+            overlay_color_buffer: buffer,
+        }
+    }
+    pub fn update(&self) {
+        get_queue().write_buffer(
+            &self.overlay_color_buffer,
+            0,
+            &self.overlay_color.to_bytes(),
+        );
+    }
+    pub fn set_color(&mut self, color: Color) {
+        self.overlay_color = color;
+        get_queue().write_buffer(
+            &self.overlay_color_buffer,
+            0,
+            &self.overlay_color.to_bytes(),
+        );
+    }
+}
+
+impl MaterialDesc for Line2DMaterial {
+    fn get_name_desc<'a>() -> &'a str {
+        "Line2DMaterialMaterial"
+    }
+
+    fn get_bind_group_layout_desc<'a>() -> Asset<BindGroupLayoutAsset> {
+        AssetServer::add(
+            static_hasher!("Line2DMaterialMaterialBindGroupLayout"),
+            move || {
+                Ok(BindGroupLayoutAsset {
+                    layout: create_bind_group_layout(&BindGroupLayoutDescriptor {
+                        label: "Line2DMaterialMaterialBindGroupLayoutDescriptor".into(),
+                        entries: &[BindGroupLayoutEntry {
+                            binding: 0,
+                            visibility: ShaderStages::FRAGMENT,
+                            ty: BindingType::Buffer {
+                                ty: BufferBindingType::Uniform,
+                                has_dynamic_offset: false,
+                                min_binding_size: None,
+                            },
+                            count: None,
+                        }],
+                    }),
+                })
+            },
+        )
+    }
+}
+
+impl Material for Line2DMaterial {
+    fn get_bind_group(&self) -> &BindGroup {
+        &self.bind_group
+    }
+
+    fn get_shader(&self) -> (&str, String) {
+        (
+            "Line2DMaterial",
+            read_shader("packages/corrosive-2d/shaders/line2d.wgsl")
+                .expect("failed to read shader"),
+        )
+    }
+
+    fn get_name(&self) -> &str {
+        Line2DMaterial::get_name_desc()
+    }
+
+    fn get_bind_group_layout(&self) -> Asset<BindGroupLayoutAsset> {
+        Line2DMaterial::get_bind_group_layout_desc()
+    }
+}
+
+struct Line2DMaterialWrapper {
+    asset: Asset<Line2DMaterial>,
+}
+impl Material2DWrapper for Line2DMaterialWrapper {
+    fn get_bind_group(&self) -> &'static BindGroup {
+        self.asset.get().get_bind_group()
+    }
+}
+impl Material2D for Line2DMaterial {
+    fn generate_wrapper(&self, asset: Asset<Self>) -> Box<dyn Material2DWrapper + Send + Sync> {
+        Box::new(Line2DMaterialWrapper { asset })
+    }
+
+    fn default() -> Self {
+        Line2DMaterial::new(Color::RGB(1.0, 1.0, 1.0))
     }
 }

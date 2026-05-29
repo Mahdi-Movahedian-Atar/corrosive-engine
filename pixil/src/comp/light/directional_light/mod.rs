@@ -36,7 +36,7 @@ impl DirectionalLight {
         let cast_shadow_mask_data = if !cast_shadow { 0 } else { cast_shadow_mask };
         let data = DirectionalLightData {
             projections: [[0.0; 16]; 3],
-            direction: match &*position.f_read() {
+            direction: match &*position.read() {
                 Reference::Some(t) => {
                     let d = (-t.global.col(2).truncate().normalize()).to_array();
                     [d[0], d[1], d[2], 0.0]

@@ -73,7 +73,7 @@ pub fn start_2d_renderer(graph: Res<RenderGraph>) {
         bytemuck::cast_slice(&Mat4::ZERO.to_cols_array()),
         BufferUsages::UNIFORM | BufferUsages::COPY_DST,
     ));
-    graph.f_write().add_node(Box::new(Renderer2DNode {}));
+    graph.write().add_node(Box::new(Renderer2DNode {}));
 }
 #[derive(Debug, Copy, Clone)]
 struct Bounds {
@@ -91,7 +91,7 @@ pub fn update_2d_positions(
 ) {
     for cam_poses in cam_pos.iter() {
         {
-            let (transition, scale) = if let Reference::Some(t) = &*cam_poses.0.f_read() {
+            let (transition, scale) = if let Reference::Some(t) = &*cam_poses.0.read() {
                 if !t.is_dirty() {
                     continue;
                 }
@@ -153,11 +153,11 @@ pub fn update_2d_positions(
         };
     }
 
-    let lock = active_camera.f_write();
+    let lock = active_camera.write();
 
     if let Some(b) = &*VIEW_MATRIX_BUFFER.write().unwrap() {
         if let Some(t) = &lock.data {
-            if let Reference::Some(p) = &mut *t.1.dry_f_write() {
+            if let Reference::Some(p) = &mut *t.1.dry_write() {
                 write_to_buffer(b, 0, bytemuck::cast_slice(&p.view().to_cols_array()));
             } else {
                 write_to_buffer(

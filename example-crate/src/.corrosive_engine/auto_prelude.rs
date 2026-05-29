@@ -21,6 +21,7 @@ pub use crate::task::update_task;
 pub use crate::task::update_task_signal;
 pub use corrosive_2d::comp::camera2d::ActiveCamera2D;
 pub use corrosive_2d::comp::camera2d::Camera2D;
+pub use corrosive_2d::comp::line2d::LineCanvas2D;
 pub use corrosive_2d::comp::navigation_2d::NavMeshAgent;
 pub use corrosive_2d::comp::navigation_2d::NavigationMesh;
 pub use corrosive_2d::comp::sprite2d::Sprite2D;

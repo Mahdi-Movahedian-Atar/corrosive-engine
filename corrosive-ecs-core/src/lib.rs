@@ -28,6 +28,7 @@ pub mod ecs_core {
     pub use crate::signal::*;
     pub use crate::state::*;
     pub use crate::trigger::*;
+    pub use parking_lot;
 
     /// A reference to a value that may or may not be expired.
     /// Values that use `Locked`,`LockedRef`, `Ref` or `Member` use this to hold their values.

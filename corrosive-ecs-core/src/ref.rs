@@ -1,5 +1,6 @@
 use crate::ecs_core::Reference;
-use std::sync::{Arc, RwLock, RwLockReadGuard};
+use parking_lot::{RwLock, RwLockReadGuard};
+use std::sync::Arc;
 
 /// Used for a referencable component.
 /// These components can be referenced but cannot be written to.
@@ -22,10 +23,10 @@ impl<T> Ref<T> {
     }
     /// Returns the result of the read lock of a value.
     pub fn get(&self) -> RwLockReadGuard<'_, Reference<T>> {
-        self.value.read().unwrap()
+        self.value.read()
     }
     /// Expires the Ref.
     pub fn expire(&mut self) {
-        *self.value.write().unwrap() = Reference::Expired;
+        *self.value.write() = Reference::Expired;
     }
 }

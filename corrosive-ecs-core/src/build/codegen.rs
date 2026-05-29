@@ -381,7 +381,7 @@ pub fn generate_arch_types(arch_types: &ArchTypes) -> TokenStream {
                 //remove_fn
                 remove_fn.extend(quote! {
                     if index < self.#var_name.len() {
-                        self.#var_remove_name.write().unwrap().insert(index);
+                        self.#var_remove_name.write().insert(index);
                         return;
                     };
                     index -= self.#var_name.len();
@@ -464,7 +464,7 @@ pub fn generate_arch_types(arch_types: &ArchTypes) -> TokenStream {
     use crate::corrosive_engine::auto_prelude::*;
     use corrosive_ecs_core::ecs_core::EngineArch;
     use std::collections::HashSet;
-    use std::sync::RwLock;
+    use corrosive_ecs_core::ecs_core::parking_lot::RwLock;
             #code
             }
 }
@@ -807,7 +807,7 @@ fn generate_app_task_body<'a>(
                         let remove: TokenStream =
                             parse_str(format!("or{}", input_arch_type_index.0).as_str()).unwrap();
 
-                        arch_inputs.extend(quote! {&*#name.read().unwrap(),});
+                        arch_inputs.extend(quote! {&*#name.read(),});
                         arch_inputs.extend(quote! {&#remove,});
                     }
 
@@ -887,7 +887,7 @@ fn generate_app_task_body<'a>(
                     }
 
                     code.extend(quote! {
-                            (&#arch_name).write().unwrap().extend(#name.vec.into_iter().map(|(#map_left)| (#map_right)));
+                            (&#arch_name).write().extend(#name.vec.into_iter().map(|(#map_left)| (#map_right)));
                         });
                     index += 1;
                     arch_types_index += 1;
@@ -896,7 +896,7 @@ fn generate_app_task_body<'a>(
                     let name: TokenStream = parse_str(format!("o.{}", index).as_str()).unwrap();
 
                     code.extend(quote! {
-                        o_signals.write().unwrap().extend(#name.vec);
+                        o_signals.write().extend(#name.vec);
                     });
                     index += 1
                 }
@@ -1068,7 +1068,7 @@ impl LogicalExpression {
             }
             LogicalExpression::Signal(v) => {
                 let v: TokenStream = parse_str(format!("\"{}\"", v).as_str()).unwrap();
-                quote! {signals.read().unwrap().contains(#v)}
+                quote! {signals.read().contains(#v)}
             }
             LogicalExpression::State(n, t) => {
                 let n: TokenStream = parse_str(
@@ -1079,7 +1079,7 @@ impl LogicalExpression {
                 )
                 .unwrap();
                 let t: TokenStream = parse_str(t.as_str()).unwrap();
-                quote! {*#n.f_read() == #t}
+                quote! {*#n.read() == #t}
             }
             LogicalExpression::Not(v) => {
                 let v = v.get_code();
@@ -1187,7 +1187,7 @@ fn generate_app_variables(
         use std::mem::take;
         use std::sync::atomic::Ordering::SeqCst;
         use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
-        use std::sync::RwLock;
+        use parking_lot::RwLock;
         use std::thread;
         use std::thread::{Scope, ScopedJoinHandle};
         use std::time::Instant;
@@ -1236,11 +1236,11 @@ fn generate_app_overwrite(arch_types: &ArchTypes) -> TokenStream {
                 if #lock_name.load(Ordering::SeqCst) > 0 {
                     return;
                     }
-                let mut write = #arch_name.write().unwrap();
+                let mut write = #arch_name.write();
                 let vlen = write.len();
 
                 if vlen > 0 {
-                    let indices_to_remove = take(&mut *#remove_name.write().unwrap());
+                    let indices_to_remove = take(&mut *#remove_name.write());
                     let mut new = Vec::with_capacity(vlen);
 
                     for (i, mut item) in write.drain(..).enumerate() {
@@ -1253,7 +1253,7 @@ fn generate_app_overwrite(arch_types: &ArchTypes) -> TokenStream {
 
                     *write = new;
                 }
-                write.extend(#overwrite_name.write().unwrap().drain(..));
+                write.extend(#overwrite_name.write().drain(..));
             });
         });
 
@@ -1270,8 +1270,8 @@ fn generate_app_overwrite(arch_types: &ArchTypes) -> TokenStream {
 
     quote! {
         #overwrite_thread_code
-        signals.write().unwrap().extend(o_signals.write().unwrap().drain());
-        *o_signals.write().unwrap() = HashSet::new();
+        signals.write().extend(o_signals.write().drain());
+        *o_signals.write() = HashSet::new();
         #overwrite_join_code
     }
 }

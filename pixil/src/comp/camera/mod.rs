@@ -123,7 +123,7 @@ impl ActivePixilCamera {
                     [c.unwrap().near, c.unwrap().far],
                 )
             };
-            let view = { t.position.f_read().unwrap().view() };
+            let view = { t.position.read().unwrap().view() };
             write_to_buffer(
                 &self.view_buffer,
                 0,
@@ -135,7 +135,7 @@ impl ActivePixilCamera {
                 bytemuck::bytes_of(&{
                     let (_, _, p) = t
                         .position
-                        .f_read()
+                        .read()
                         .unwrap()
                         .global
                         .to_scale_rotation_translation();

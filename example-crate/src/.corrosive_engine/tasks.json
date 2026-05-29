@@ -138,7 +138,7 @@
         {
           "Arch": [
             "Member<Position>",
-            "Sprite2D"
+            "LineCanvas2D"
           ]
         },
         {

@@ -70,7 +70,7 @@ impl PixilDynamicObject {
 
         let transform_buffer = create_buffer_init(
             "PixilTransformBuffer",
-            &match &*position_pixil.f_read() {
+            &match &*position_pixil.read() {
                 Reference::Some(t) => bytemuck::cast_slice(&[t.uniform()]).to_vec(),
                 Reference::Expired => {
                     bytemuck::cast_slice(&[Mat4::IDENTITY.to_cols_array_2d()]).to_vec()

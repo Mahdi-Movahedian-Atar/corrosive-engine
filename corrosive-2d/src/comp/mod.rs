@@ -4,7 +4,7 @@ pub mod navigation_2d;
 pub mod sprite2d;
 
 use crate::comp::camera2d::ActiveCamera2D;
-use crate::material2d::{Material2D, Material2DWrapper, StandardMaterial2D};
+use crate::material2d::{Material2D, Material2DWrapper, Sprite2DMaterial};
 use crate::mesh2d::Vertex2D;
 use corrosive_asset_manager::asset_server::{Asset, AssetServer};
 use corrosive_asset_manager::dynamic_hasher;

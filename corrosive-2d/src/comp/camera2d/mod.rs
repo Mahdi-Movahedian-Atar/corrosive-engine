@@ -38,7 +38,7 @@ impl ActiveCamera2D {
                         get_window_resolution().1 as f32,
                         0f32,
                     ) / 2.0;
-                let binding = p.f_read();
+                let binding = p.read();
                 let camera_lock = match &*binding {
                     Reference::Some(t) => t,
                     Reference::Expired => {
@@ -80,7 +80,7 @@ impl ActiveCamera2D {
                     -mouse.0 as f32 / get_window_resolution().0 as f32,
                     mouse.1 as f32 / get_window_resolution().1 as f32,
                 );
-                let binding = p.f_read();
+                let binding = p.read();
                 let camera_lock = match &*binding {
                     Reference::Some(t) => t,
                     Reference::Expired => {
@@ -108,7 +108,7 @@ impl ActiveCamera2D {
 impl ActiveCamera2D {
     pub fn set_camera(&mut self, camera: &LockedRef<Camera2D>, position: &Member<Position>) {
         if let Some(t) = &*VIEW_MATRIX_BUFFER.write().unwrap() {
-            match &*position.f_read() {
+            match &*position.read() {
                 Reference::Some(p) => {
                     write_to_buffer(t, 0, bytemuck::cast_slice(&p.view().to_cols_array()))
                 }

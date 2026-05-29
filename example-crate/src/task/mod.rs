@@ -4,9 +4,11 @@ use crate::comp::sub::{MarkedResources, Position3, Position4, StateExample};
 use crate::comp::{test, Position1, Position2};
 use crate::corrosive_engine;
 use corrosive_2d::comp::camera2d::{ActiveCamera2D, Camera2D};
+use corrosive_2d::comp::line2d::{Line2d, LineCanvas2D, LineCanvas2DDescriptor};
 use corrosive_2d::comp::sprite2d;
 use corrosive_2d::comp::sprite2d::{Sprite2D, Sprite2DDescriptor};
-use corrosive_2d::material2d::StandardMaterial2D;
+use corrosive_2d::material2d::{Line2DMaterial, Sprite2DMaterial};
+use corrosive_2d::mesh2d::Point2D;
 use corrosive_asset_manager::asset_server::{Asset, AssetServer};
 use corrosive_asset_manager_macro::static_hasher;
 use corrosive_ecs_core::ecs_core::{
@@ -52,7 +54,7 @@ pub fn pixil_test(
     let mut r: RArch<(PixilDynamicObject, Member<PositionPixil>)> = RArch::default();
     let mut r2: RArch<(LockedRef<PixilCamera>, Member<PositionPixil>)> = RArch::default();
 
-    window_option.f_write().starch_mode = StarchMode::AspectRatio(16.0 / 8.0);
+    window_option.write().starch_mode = StarchMode::AspectRatio(16.0 / 8.0);
 
     COLOR_PALLET.set_palette(
         0,
@@ -133,7 +135,7 @@ pub fn pixil_test(
         Vec3::new(1.0, 1.0, 1.0),
     ));
     let c = LockedRef::new(PixilCamera::new(120.0_f32.to_radians(), 0.1, 20.0));
-    ac.f_write().new(&b, &c);
+    ac.write().new(&b, &c);
 
     r.add((
         PixilDynamicObject::new(
@@ -198,14 +200,14 @@ pub fn test2_0(
     position: Hierarchy<Position>,
     active_camera2d: Res<ActiveCamera2D>,
 ) -> (
-    RArch<(Member<Position>, Sprite2D)>,
+    RArch<(Member<Position>, LineCanvas2D)>,
     RArch<(Member<Position>, LockedRef<Camera2D>)>,
 ) {
-    let mut a: RArch<(Member<Position>, Sprite2D)> = RArch::default();
+    let mut a: RArch<(Member<Position>, LineCanvas2D)> = RArch::default();
     let mut b: RArch<(Member<Position>, LockedRef<Camera2D>)> = RArch::default();
     let new_position = position.new_entry(Position::NEW);
     Move::start(&new_position)
-        .set_scale_local(Vec3::new(8.0, 8.0, 0.0))
+        //.set_scale_local(Vec3::new(8.0, 8.0, 0.0))
         .set_transition_local(Vec3::new(0.0, 0.0, 0.0))
         .finish();
 
@@ -228,25 +230,47 @@ pub fn test2_0(
         //.rotate_local(0.5)
         .finish();
     active_camera2d
-        .f_write()
+        .write()
         .set_camera(&camera, &camera_position);
     b.add((camera_position, camera));
     let rect2d = Sprite2D::new(
         &AssetServer::load("assets/default.jpg"),
-        &Sprite2DDescriptor::<StandardMaterial2D>::default(),
+        &Sprite2DDescriptor::<Sprite2DMaterial>::default(),
     );
-    a.add((new_position, rect2d));
+    let canvas = LineCanvas2D::new(
+        &[
+            Line2d {
+                start: Point2D { x: 0.0, y: 0.0 },
+                end: Point2D { x: 1.0, y: 1.0 },
+                ..Default::default()
+            },
+            Line2d {
+                start: Point2D { x: 0.0, y: 0.0 },
+                end: Point2D { x: -1.0, y: 1.0 },
+                color: Color::RGB(1.0, 0.0, 0.0),
+                thickness: 0.05,
+            },
+            Line2d {
+                start: Point2D { x: 0.0, y: 0.0 },
+                end: Point2D { x: 0.0, y: 1.0 },
+                color: Color::RGB(1.0, 0.0, 0.0),
+                thickness: 0.05,
+            },
+        ],
+        &LineCanvas2DDescriptor::<Line2DMaterial>::default(),
+    );
+    a.add((new_position, canvas));
     (a, b)
 }
 
 #[task]
 pub fn move_camera(active_camera: Res<ActiveCamera2D>, input: Res<Inputs>, delta_time: DeltaTime) {
-    let cam_lock = active_camera.f_read();
+    let cam_lock = active_camera.read();
     let cam_pos = match cam_lock.get_camera_position() {
         Some(p) => p,
         None => return,
     };
-    let input = input.f_read();
+    let input = input.read();
     if input.is_key_held(KeyCode::KeyW) {
         Move::start(&cam_pos)
             .transition_local(Vec3::new(0.0, (1.0 * delta_time) as f32, 0.0))
@@ -362,7 +386,7 @@ pub fn update_task(inp: Arch<(&dyn test,)>, res: Res<MarkedResources>, delta_tim
     let mut mark: usize = 0;
     for x in inp.iter() {
         if x.0.get_num() == 10.0 {
-            res.write().unwrap().0 = mark.clone();
+            res.write().0 = mark.clone();
             break;
         }
         mark += 1;

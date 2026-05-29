@@ -1,7 +1,33 @@
 use crate::ecs_core::Reference;
 use std::collections::{HashMap, HashSet};
-use std::sync::{Arc, LockResult, RwLock, RwLockReadGuard, RwLockWriteGuard};
+use std::ops::{Deref, DerefMut};
+use std::sync::Arc;
+use parking_lot::{RwLock, RwLockReadGuard, RwLockWriteGuard};
 
+
+pub struct MemberWriteLock<'a, T: SharedBehavior + 'static> {
+    pub id: &'a u64,
+    pub hierarchy: &'a Hierarchy<T>,
+    pub value: RwLockWriteGuard<'a, Reference<T>>,
+}
+impl<'a, T: SharedBehavior + 'static> Drop for MemberWriteLock<'a, T> {
+    fn drop(&mut self) {
+        self.hierarchy.shared_behavior(&self.id);
+    }
+}
+impl<'a, T: SharedBehavior + 'static> Deref for MemberWriteLock<'a, T> {
+    type Target = Reference<T>;
+
+    fn deref(&self) -> &Self::Target {
+         &*self.value
+    }
+}
+impl<'a, T: SharedBehavior + 'static> DerefMut for MemberWriteLock<'a, T> {
+
+    fn deref_mut(&mut self) -> &mut Reference<T> {
+        &mut *self.value
+    }
+}
 /// Used for a hierarchy capable components.
 /// `T` must implement SharedBehavior trait.
 /// May only be crated via the associated hierarchy object.
@@ -28,56 +54,22 @@ impl<T: SharedBehavior> Member<T> {
         }
     }
     /// Returns the result of the read lock of a value.
-    pub fn read(&self) -> LockResult<RwLockReadGuard<'_, Reference<T>>> {
+    pub fn read(&self) -> RwLockReadGuard<'_, Reference<T>> {
         self.value.read()
     }
-    /// Returns the read lock of a value.
-    /// Panics with the given massage if the lock is poisoned.
-    pub fn e_read(&self, massage: &str) -> RwLockReadGuard<'_, Reference<T>> {
-        self.value.read().expect(massage)
-    }
-    /// Returns the read lock of a value.
-    /// Panics if the lock is poisoned.
-    pub fn f_read(&self) -> RwLockReadGuard<'_, Reference<T>> {
-        self.value.read().expect("Failed to force read a lock")
-    }
-
     /// Returns the result of the write lock of a value.
     /// will not trigger the shared behavior of the hierarchy.
-    pub fn dry_write(&self) -> LockResult<RwLockWriteGuard<'_, Reference<T>>> {
+    pub fn dry_write(&self) -> RwLockWriteGuard<'_, Reference<T>> {
         self.value.write()
-    }
-    /// Returns the write lock of a value.
-    /// Panics with the given massage if the lock is poisoned.
-    /// will not trigger the shared behavior of the hierarchy.
-    pub fn dry_e_write(&self, massage: &str) -> RwLockWriteGuard<'_, Reference<T>> {
-        self.value.write().expect(massage)
-    }
-    /// Returns the write lock of a value.
-    /// Panics the lock is poisoned.
-    /// will not trigger the shared behavior of the hierarchy.
-    pub fn dry_f_write(&self) -> RwLockWriteGuard<'_, Reference<T>> {
-        self.value.write().expect("Failed to force write a lock")
     }
     /// require a closure with the result of write lock as an input.
     /// will trigger the shared behavior of the hierarchy.
-    pub fn write(&self, mut func: impl FnMut(LockResult<RwLockWriteGuard<'_, Reference<T>>>)) {
-        func(self.value.write());
-        self.hierarchy.shared_behavior(&self.id);
-    }
-    /// require a closure with the write lock as an input.
-    /// will trigger the shared behavior of the hierarchy.
-    /// Panics with the given massage if the lock is poisoned.
-    pub fn e_write(&self, mut func: impl FnMut(RwLockWriteGuard<'_, Reference<T>>), massage: &str) {
-        func(self.value.write().expect(massage));
-        self.hierarchy.shared_behavior(&self.id);
-    }
-    /// require a closure with the write lock as an input.
-    /// will trigger the shared behavior of the hierarchy.
-    /// Panics if the lock is poisoned.
-    pub fn f_write(&self, mut func: impl FnMut(RwLockWriteGuard<'_, Reference<T>>)) {
-        func(self.value.write().expect("Failed to force write a lock"));
-        self.hierarchy.shared_behavior(&self.id);
+    pub fn write(&self) -> MemberWriteLock<'_, T> {
+        MemberWriteLock {
+            id: &self.id,
+            hierarchy: &self.hierarchy,
+            value: self.value.write(),
+        }
     }
     /// Will trigger the shared behavior of the hierarchy from this member.
     pub fn shared_behavior(&self) {
@@ -137,7 +129,7 @@ impl<T: SharedBehavior> Hierarchy<T> {
         }
     }
     pub fn new_entry(&self, value: T) -> Member<T> {
-        let mut lock = self.data.write().unwrap();
+        let mut lock = self.data.write();
         let id = if let Some(v) = lock.discarded_id.pop() {
             v
         } else {
@@ -151,7 +143,7 @@ impl<T: SharedBehavior> Hierarchy<T> {
         }
     }
     pub fn get_parent(&self, child: &u64) -> Option<Member<T>> {
-        let lock = self.data.read().unwrap();
+        let lock = self.data.read();
         let i = lock.dependencies.get(child)?;
         let data = lock.nodes.get(i).clone()?;
         Some(Member {
@@ -161,7 +153,7 @@ impl<T: SharedBehavior> Hierarchy<T> {
         })
     }
     pub fn get_children(&self, parent: &u64) -> Vec<Member<T>> {
-        let lock = self.data.read().unwrap();
+        let lock = self.data.read();
         lock.dependents
             .get(parent)
             .unwrap_or(&HashSet::new())
@@ -177,12 +169,12 @@ impl<T: SharedBehavior> Hierarchy<T> {
             .collect()
     }
     pub fn remove_parent(&self, child: &u64) -> Option<u64> {
-        let mut lock = self.data.write().unwrap();
+        let mut lock = self.data.write();
         shared_remove(child, &mut lock);
         lock.dependencies.remove(child)
     }
     pub fn remove_child(&self, parent: &u64, child: &u64) {
-        let mut lock = self.data.write().unwrap();
+        let mut lock = self.data.write();
         match lock.dependencies.get(&child) {
             Some(p) if p == parent => {
                 lock.dependencies.remove(&child);
@@ -195,7 +187,7 @@ impl<T: SharedBehavior> Hierarchy<T> {
         }
     }
     pub fn remove_children(&self, parent: &u64) {
-        let mut lock = self.data.write().unwrap();
+        let mut lock = self.data.write();
         if let Some(children_set) = lock.dependents.remove(&parent) {
             children_set
                 .iter()
@@ -203,7 +195,7 @@ impl<T: SharedBehavior> Hierarchy<T> {
         }
     }
     pub fn add_as_child(&self, parent: &u64, child: &u64) -> Result<(), &'static str> {
-        let mut lock = self.data.write().unwrap();
+        let mut lock = self.data.write();
         if !lock.nodes.contains_key(&child) || !lock.nodes.contains_key(&parent) {
             return Err("Both nodes must exist in the graph");
         }
@@ -220,11 +212,11 @@ impl<T: SharedBehavior> Hierarchy<T> {
         Ok(())
     }
     pub fn remove_entry(&self, entry: &u64) {
-        remove(entry, &mut self.data.write().unwrap())
+        remove(entry, &mut self.data.write())
     }
     /// Will trigger the shared behavior of the hierarchy from a member.
     pub fn shared_behavior(&self, entry: &u64) {
-        let lock = &mut self.data.write().unwrap();
+        let lock = &mut self.data.write();
         if let Some(dependents) = lock.dependents.get(entry) {
             let dependents = dependents.clone();
             dependents.iter().for_each(|x| shared_add(x, entry, lock));
@@ -232,7 +224,7 @@ impl<T: SharedBehavior> Hierarchy<T> {
     }
     /// Returns all the members that have no parent.
     pub fn get_roots(&self) -> Vec<Member<T>> {
-        let lock = self.data.read().unwrap();
+        let lock = self.data.read();
         lock.nodes
             .iter()
             .filter(|x| lock.dependencies.contains_key(x.0))
@@ -251,7 +243,7 @@ fn remove<T>(entry: &u64, guard: &mut RwLockWriteGuard<HierarchyData<T>>) {
         val.iter().for_each(|x| remove(x, guard))
     };
     if let Some(t) = guard.nodes.remove(entry) {
-        *t.write().unwrap() = Reference::Expired;
+        *t.write() = Reference::Expired;
     };
 }
 fn shared_add<T: SharedBehavior>(
@@ -260,9 +252,9 @@ fn shared_add<T: SharedBehavior>(
     guard: &mut RwLockWriteGuard<HierarchyData<T>>,
 ) {
     if let Some(t) = guard.nodes.get(parent) {
-        if let Reference::Some(parent) = &*t.read().unwrap() {
+        if let Reference::Some(parent) = &*t.read() {
             if let Some(t) = guard.nodes.get(child) {
-                if let Reference::Some(child) = &mut *t.write().unwrap() {
+                if let Reference::Some(child) = &mut *t.write() {
                     child.shaded_add_behavior(parent);
                 }
             }
@@ -276,7 +268,7 @@ fn shared_add<T: SharedBehavior>(
 }
 fn shared_remove<T: SharedBehavior>(entry: &u64, guard: &mut RwLockWriteGuard<HierarchyData<T>>) {
     if let Some(t) = guard.nodes.get(entry) {
-        if let Reference::Some(child) = &mut *t.write().unwrap() {
+        if let Reference::Some(child) = &mut *t.write() {
             child.shaded_remove_behavior();
         }
     }

@@ -161,7 +161,7 @@ impl Sprite2D {
                     layout: create_pipeline(&RenderPipelineDescriptor {
                         label: format!("Rect2d_{}", material2d.get_name()).as_str().into(),
                         layout: Some(&create_pipeline_layout(&PipelineLayoutDescriptor {
-                            label: "corrosive_2d_pipeline_layout".into(),
+                            label: "rect_2d_pipeline_layout".into(),
                             bind_group_layouts: &[
                                 &bind_group_layout_asset.get().layout,
                                 get_resolution_bind_group_layout(),
