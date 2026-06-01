@@ -22,11 +22,21 @@ use corrosive_ecs_renderer_backend::public_functions::{
 use corrosive_ecs_renderer_backend::render_graph::{CommandEncoder, Device, Queue, RenderNode};
 use corrosive_ecs_renderer_backend::wgpu;
 use corrosive_ecs_renderer_backend::wgpu::util::RenderEncoder;
-use corrosive_ecs_renderer_backend::wgpu::{BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, BindGroupLayoutDescriptor, BindGroupLayoutEntry, BindingType, BlendState, Buffer, BufferAddress, BufferBindingType, BufferDescriptor, BufferUsages, Color, ColorTargetState, ColorWrites, ComputePassDescriptor, ComputePipeline, ComputePipelineDescriptor, Extent3d, FragmentState, IndexFormat, LoadOp, Operations, PipelineLayoutDescriptor, PrimitiveState, PrimitiveTopology, RenderBundle, RenderBundleEncoder, RenderPassColorAttachment, RenderPassDepthStencilAttachment, RenderPassDescriptor, RenderPipeline, RenderPipelineDescriptor, SamplerDescriptor, ShaderModuleDescriptor, ShaderSource, ShaderStages, StoreOp, Texture, TextureDescriptor, TextureDimension, TextureSampleType, TextureUsages, TextureView, TextureViewDescriptor, TextureViewDimension, VertexState};
+use corrosive_ecs_renderer_backend::wgpu::{
+    BindGroup, BindGroupDescriptor, BindGroupEntry, BindGroupLayout, BindGroupLayoutDescriptor,
+    BindGroupLayoutEntry, BindingType, BlendState, Buffer, BufferAddress, BufferBindingType,
+    BufferDescriptor, BufferUsages, Color, ColorTargetState, ColorWrites, ComputePassDescriptor,
+    ComputePipeline, ComputePipelineDescriptor, Extent3d, FragmentState, IndexFormat, LoadOp,
+    Operations, PipelineLayoutDescriptor, PrimitiveState, PrimitiveTopology, RenderBundle,
+    RenderBundleEncoder, RenderPassColorAttachment, RenderPassDepthStencilAttachment,
+    RenderPassDescriptor, RenderPipeline, RenderPipelineDescriptor, SamplerDescriptor,
+    ShaderModuleDescriptor, ShaderSource, ShaderStages, StoreOp, Texture, TextureDescriptor,
+    TextureDimension, TextureSampleType, TextureUsages, TextureView, TextureViewDescriptor,
+    TextureViewDimension, VertexState,
+};
 use corrosive_ecs_renderer_backend::winit::event::WindowEvent;
 use glam::Vec4;
 use std::sync::atomic::Ordering;
-use std::time::Instant;
 use std::sync::{Arc, LazyLock};
 
 #[repr(align(16))]
@@ -38,6 +48,7 @@ struct Cluster {
 }
 pub static DYNAMIC_OBJECTS: RenderSet<(PixilDynamicObjectData)> = RenderSet::new();
 pub static DYNAMIC_LIGHTS: LazyLock<OrderedSet> = LazyLock::new(|| OrderedSet::new(720));
+
 pub static COLOR_PALLET: LazyLock<ColorPallet> = LazyLock::new(|| ColorPallet::new());
 
 struct RenderPixilNode {
@@ -66,9 +77,8 @@ impl RenderNode for RenderPixilNode {
         view: &TextureView,
         depth_view: &TextureView,
     ) {
-        let start = Instant::now();
         {
-            let size = self.render_settings.f_write().grid_size;
+            let size = self.render_settings.write().grid_size;
             let lock = DYNAMIC_LIGHTS.data.lock().unwrap();
 
             let mut compute_pass = encoder.begin_compute_pass(&ComputePassDescriptor {
@@ -76,7 +86,7 @@ impl RenderNode for RenderPixilNode {
                 timestamp_writes: None,
             });
             {
-                let lock = self.active_camera.f_read();
+                let lock = self.active_camera.read();
                 if lock.has_updated.load(Ordering::Relaxed) {
                     lock.update_camera_data();
                     compute_pass.set_pipeline(&self.cluster_pipeline);
@@ -87,46 +97,53 @@ impl RenderNode for RenderPixilNode {
 
             compute_pass.set_pipeline(&self.lights_pipeline);
             compute_pass.set_bind_group(0, &self.light_bind_group, &[]);
-            compute_pass.set_bind_group(
-                1,
-                &lock.bind_group_compute,
-                &[],
-            );
+            compute_pass.set_bind_group(1, &lock.bind_group_compute, &[]);
             compute_pass.dispatch_workgroups(size[0], size[1], size[2]);
-
         }
         {
             let lock = DYNAMIC_LIGHTS.data.lock().unwrap();
-            for i in lock.directional_light_shadow_map_enabled.iter().enumerate(){
-            if *i.1{
-                for j in (0..3){
-                    let mut render_pass = encoder.begin_render_pass(&RenderPassDescriptor {
-                        label: Some(&format!("Directional Light Shadow Pass Cascade {}_{}", i.0,j)),
-                        color_attachments: &[],
-                        depth_stencil_attachment: Some(wgpu::RenderPassDepthStencilAttachment {
-                            view: &lock.directional_light_shadow_map_texture_views[i.0][j],
-                            depth_ops: Some(wgpu::Operations {
-                                load: wgpu::LoadOp::Clear(1.0),
-                                store: wgpu::StoreOp::Store,
-                            }),
-                            stencil_ops: None,
-                        }),
-                        timestamp_writes: None,
-                        occlusion_query_set: None,
-                    });
-                    for k in DYNAMIC_OBJECTS.data.lock().unwrap().enabled.iter() {
-                        render_pass.set_pipeline(&lock.directional_light_shadow_map_pipeline_layout);
-                        render_pass.set_bind_group(0,&lock.directional_light_shadow_map_bind_groups[i.0][j],&[]);
-                        render_pass.set_bind_group(1, &k.transform_bind_group, &[]);
-                        render_pass.set_vertex_buffer(0, k.vertex_buffer.slice(..));
-                        render_pass.set_index_buffer(k.index_buffer.slice(..), IndexFormat::Uint32);
-                        render_pass.draw_indexed(0..*k.count, 0, 0..1);
+            for i in lock.directional_light_shadow_map_enabled.iter().enumerate() {
+                if *i.1 {
+                    for j in (0..3) {
+                        let mut render_pass = encoder.begin_render_pass(&RenderPassDescriptor {
+                            label: Some(&format!(
+                                "Directional Light Shadow Pass Cascade {}_{}",
+                                i.0, j
+                            )),
+                            color_attachments: &[],
+                            depth_stencil_attachment: Some(
+                                wgpu::RenderPassDepthStencilAttachment {
+                                    view: &lock.directional_light_shadow_map_texture_views[i.0][j],
+                                    depth_ops: Some(wgpu::Operations {
+                                        load: wgpu::LoadOp::Clear(1.0),
+                                        store: wgpu::StoreOp::Store,
+                                    }),
+                                    stencil_ops: None,
+                                },
+                            ),
+                            timestamp_writes: None,
+                            occlusion_query_set: None,
+                        });
+                        for k in DYNAMIC_OBJECTS.data.lock().unwrap().enabled.iter() {
+                            render_pass
+                                .set_pipeline(&lock.directional_light_shadow_map_pipeline_layout);
+                            render_pass.set_bind_group(
+                                0,
+                                &lock.directional_light_shadow_map_bind_groups[i.0][j],
+                                &[],
+                            );
+                            render_pass.set_bind_group(1, &k.transform_bind_group, &[]);
+                            render_pass.set_vertex_buffer(0, k.vertex_buffer.slice(..));
+                            render_pass
+                                .set_index_buffer(k.index_buffer.slice(..), IndexFormat::Uint32);
+                            render_pass.draw_indexed(0..*k.count, 0, 0..1);
+                        }
                     }
                 }
             }
-        }}
+        }
         {
-            let lock = self.render_settings.f_read();
+            let lock = self.render_settings.read();
             let mut render_pass = encoder.begin_render_pass(&RenderPassDescriptor {
                 label: Some("Pixil Low Resolutions"),
                 color_attachments: &[Option::from(RenderPassColorAttachment {
@@ -184,9 +201,6 @@ impl RenderNode for RenderPixilNode {
             render_pass.set_bind_group(0, &self.render_bind_group, &[]);
             render_pass.draw(0..3, 0..1);
         }
-        let duration = start.elapsed(); // ⏹️ Get elapsed time
-
-        //println!("Time taken: {:?}", duration.as_secs_f64());
     }
 }
 
@@ -201,10 +215,10 @@ pub fn start_pixil_renderer(
 
     //window
     let setting_clone = render_setting.clone();
-    window.f_write().func.push(Arc::new(move |_, _, _, s| {
+    window.write().func.push(Arc::new(move |_, _, _, s| {
         if let WindowEvent::Resized(_) = s {
             {
-                setting_clone.f_write().update_texture();
+                setting_clone.write().update_texture();
             }
         }
     }));
@@ -282,7 +296,7 @@ pub fn start_pixil_renderer(
                 ty: BindingType::Texture {
                     multisampled: false,
                     view_dimension: TextureViewDimension::D2,
-                    sample_type: TextureSampleType::Float {filterable: true},
+                    sample_type: TextureSampleType::Float { filterable: true },
                     //sample_type: TextureSampleType::Depth,
                 },
                 count: None,
@@ -307,7 +321,7 @@ pub fn start_pixil_renderer(
     });
 
     let bind_group = {
-        render_setting.f_write().set_view();
+        render_setting.write().set_view();
         device.create_bind_group(&BindGroupDescriptor {
             label: Some("PixilRendererBindGroup"),
             layout: &bind_group_layout,
@@ -315,7 +329,7 @@ pub fn start_pixil_renderer(
                 BindGroupEntry {
                     binding: 0,
                     resource: wgpu::BindingResource::TextureView(
-                        render_setting.f_read().get_render_view(),
+                        render_setting.read().get_render_view(),
                         //render_setting.f_read().get_depth_view(),
                         /*&DYNAMIC_LIGHTS.data.lock().unwrap().directional_light_shadow_map_textures[0].create_view(&TextureViewDescriptor{
                             label: Some("Depth Preview View"),
@@ -333,7 +347,7 @@ pub fn start_pixil_renderer(
                 },
                 BindGroupEntry {
                     binding: 2,
-                    resource: render_setting.f_read().size_buffer.as_entire_binding(),
+                    resource: render_setting.read().size_buffer.as_entire_binding(),
                 },
             ],
         })
@@ -379,7 +393,7 @@ pub fn start_pixil_renderer(
     let cluster_buffer = device.create_buffer(&BufferDescriptor {
         label: "ClusterBuffer".into(),
         size: {
-            let size = render_setting.f_read().grid_size;
+            let size = render_setting.read().grid_size;
             (size[0] * size[1] * size[2] * size_of::<Cluster>() as u32) as BufferAddress
         },
         usage: BufferUsages::STORAGE,
@@ -443,8 +457,8 @@ pub fn start_pixil_renderer(
     });
 
     let cluster_bind_group = {
-        let mut settings = render_setting.f_read();
-        let mut camera = active_pixil_camera.f_read();
+        let mut settings = render_setting.read();
+        let mut camera = active_pixil_camera.read();
         device.create_bind_group(&BindGroupDescriptor {
             label: Some("ClusterBindGroup"),
             layout: &cluster_bind_group_layout,
@@ -537,11 +551,11 @@ pub fn start_pixil_renderer(
         entries: &[
             BindGroupEntry {
                 binding: 0,
-                resource: active_pixil_camera.f_read().view_buffer.as_entire_binding(),
+                resource: active_pixil_camera.read().view_buffer.as_entire_binding(),
             },
             BindGroupEntry {
                 binding: 1,
-                resource: render_setting.f_read().grid_size_buffer.as_entire_binding(),
+                resource: render_setting.read().grid_size_buffer.as_entire_binding(),
             },
             BindGroupEntry {
                 binding: 2,
@@ -620,7 +634,7 @@ pub fn start_pixil_renderer(
 
     let render_setting_clone = render_setting.clone();
 
-    graph.f_write().add_node(Box::new(RenderPixilNode {
+    graph.write().add_node(Box::new(RenderPixilNode {
         object_view_bind_group: create_bind_group(
             "PixilViewBindGroup",
             &view_layout.get().layout,
@@ -628,32 +642,32 @@ pub fn start_pixil_renderer(
                 BindGroupEntry {
                     binding: 0,
                     resource: render_setting_clone
-                        .f_read()
+                        .read()
                         .size_buffer
                         .as_entire_binding(),
                 },
                 BindGroupEntry {
                     binding: 1,
-                    resource: active_pixil_camera.f_read().view_buffer.as_entire_binding(),
+                    resource: active_pixil_camera.read().view_buffer.as_entire_binding(),
                 },
                 BindGroupEntry {
                     binding: 2,
                     resource: active_pixil_camera
-                        .f_read()
+                        .read()
                         .projection_buffer
                         .as_entire_binding(),
                 },
                 BindGroupEntry {
                     binding: 3,
                     resource: render_setting_clone
-                        .f_read()
+                        .read()
                         .grid_size_buffer
                         .as_entire_binding(),
                 },
                 BindGroupEntry {
                     binding: 4,
                     resource: active_pixil_camera
-                        .f_read()
+                        .read()
                         .z_params_buffer
                         .as_entire_binding(),
                 },
@@ -674,7 +688,7 @@ pub fn start_pixil_renderer(
         light_bind_group,
         active_camera: active_pixil_camera.clone(),
     }));
-    graph.f_write().prepare();
+    graph.write().prepare();
 }
 
 #[task]
@@ -682,7 +696,7 @@ pub fn update_camera(
     active_camera: Res<ActivePixilCamera>,
     renderer_settings: Res<PixilRenderSettings>,
 ) {
-    let active_camera = active_camera.f_read();
+    let active_camera = active_camera.read();
     if let Some(t) = &active_camera.data {
         if let Reference::Some(t) = &mut *t.camera.f_write() {
             if t.has_updated {
@@ -698,7 +712,7 @@ pub fn update_pixil_position(
     pixil_dynamic_object: Arch<(&PixilDynamicObject, &Member<PositionPixil>)>,
 ) {
     for (k, (i, j)) in pixil_dynamic_object.iter().enumerate() {
-        let mut lock = j.dry_f_write();
+        let mut lock = j.dry_write();
         if let Reference::Some(t) = &mut *lock {
             if t.dirty {
                 write_to_buffer(&i.transform_data, 0, bytemuck::bytes_of(&t.uniform()));

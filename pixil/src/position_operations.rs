@@ -2,7 +2,7 @@ use crate::comp::position_pixil::PositionPixil;
 use corrosive_ecs_core::ecs_core::{Member, Reference};
 use glam::{Mat4, Quat, Vec2, Vec3, Vec4, quat};
 use std::ops::Add;
-use std::sync::{RwLockReadGuard, RwLockWriteGuard};
+use corrosive_ecs_core::ecs_core::parking_lot::RwLockWriteGuard;
 
 pub struct MovePixil<'a> {
     member: &'a Member<PositionPixil>,
@@ -519,7 +519,7 @@ enum Step {
 }*/
 impl<'a> MovePixil<'a> {
     pub fn start(member: &'a Member<PositionPixil>) -> Self {
-        let mut lock = member.dry_f_write();
+        let mut lock = member.dry_write();
         if !lock.is_expired() {
             Self {
                 member,
@@ -624,7 +624,7 @@ impl<'a> MovePixil<'a> {
         }
     }
     pub fn look_at_member(mut self, target: &Member<PositionPixil>) -> Self {
-        let target = match &*target.f_read() {
+        let target = match &*target.read() {
             Reference::Some(v) => v.global.to_scale_rotation_translation().2,
             Reference::Expired => return self,
         };
@@ -652,7 +652,7 @@ impl<'a> MovePixil<'a> {
                 self
             }
             Step::Local => {
-                self.to_global();
+                self.to_local();
                 self.set_transition_global(position)
             }
             Step::Error => self,
@@ -679,7 +679,7 @@ impl<'a> MovePixil<'a> {
                 self
             }
             Step::Local => {
-                self.to_global();
+                self.to_local();
                 self.transition_global(position)
             }
             Step::Error => self,
@@ -707,7 +707,7 @@ impl<'a> MovePixil<'a> {
                 self
             }
             Step::Local => {
-                self.to_global();
+                self.to_local();
                 self.set_scale_global(scale)
             }
             Step::Error => self,
@@ -734,7 +734,7 @@ impl<'a> MovePixil<'a> {
                 self
             }
             Step::Local => {
-                self.to_global();
+                self.to_local();
                 self.scale_global(scale)
             }
             Step::Error => self,
@@ -754,7 +754,7 @@ impl<'a> MovePixil<'a> {
                         self.step = Step::Global((s.scale, s.rotation, s.position));
                         return;
                     }
-                    Some(v) => match &*v.f_read() {
+                    Some(v) => match &*v.read() {
                         Reference::Some(v) => v.global,
                         Reference::Expired => {
                             self.step = Step::Global(s.global.to_scale_rotation_translation());
@@ -789,7 +789,7 @@ impl<'a> MovePixil<'a> {
                         self.step = Step::Local;
                         return;
                     }
-                    Some(v) => match &*v.f_read() {
+                    Some(v) => match &*v.read() {
                         Reference::Some(v) => v.global.inverse(),
                         Reference::Expired => {
                             s.scale = scale.clone();

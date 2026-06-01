@@ -1,5 +1,5 @@
 use corrosive_ecs_core::ecs_core::SharedBehavior;
-use corrosive_ecs_core_macro::Component;
+use corrosive_ecs_core_macro::{Component, trait_bound};
 use glam::{Mat4, Quat, Vec3};
 
 #[derive(Debug, Clone, PartialEq, Component)]
@@ -33,11 +33,33 @@ impl Position {
             dirty: true,
         }
     }
-    pub(crate) fn uniform(&self) -> [f32; 16] {
+    pub fn uniform(&self) -> [f32; 16] {
         self.global.to_cols_array()
     }
-    pub(crate) fn view(&self) -> Mat4 {
+    pub fn view(&self) -> Mat4 {
         self.global.inverse()
+    }
+
+    pub fn local_position(&self) -> &Vec3 {
+        &self.position
+    }
+    pub fn local_rotation(&self) -> &Quat {
+        &self.rotation
+    }
+    pub fn local_scale(&self) -> &Vec3 {
+        &self.scale
+    }
+    pub fn global_position(&self) -> Vec3 {
+        self.global.to_scale_rotation_translation().2
+    }
+    pub fn global_rotation(&self) -> Quat {
+        self.global.to_scale_rotation_translation().1
+    }
+    pub fn global_scale(&self) -> Vec3 {
+        self.global.to_scale_rotation_translation().0
+    }
+    pub fn is_dirty(&self) -> &bool {
+        &self.dirty
     }
 }
 impl SharedBehavior for Position {
@@ -52,4 +74,9 @@ impl SharedBehavior for Position {
             Mat4::from_scale_rotation_translation(self.scale, self.rotation, self.position);
         self.dirty = true;
     }
+}
+
+#[trait_bound]
+pub trait UpdatePosition {
+    fn update(&self, position: &Position);
 }

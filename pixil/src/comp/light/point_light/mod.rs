@@ -31,7 +31,7 @@ impl PointLight {
         enable: bool,
     ) -> Self {
         let data = PointLightData {
-            position: match &*position.f_read() {
+            position: match &*position.read() {
                 Reference::Some(t) => {
                     let d = t.global.to_scale_rotation_translation().2.to_array();
                     [d[0], d[1], d[2], 1.0]

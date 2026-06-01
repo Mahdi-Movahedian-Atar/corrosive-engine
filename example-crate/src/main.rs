@@ -3,6 +3,8 @@
 use crate::corrosive_engine::engine::run_engine;
 use corrosive_ecs_core_macro::corrosive_engine_builder;
 
+//todo: image not found fix
+
 mod comp;
 #[path = ".corrosive_engine/mod.rs"]
 mod corrosive_engine;
@@ -29,7 +31,7 @@ corrosive_engine_builder!(
     package "corrosive-ui"
 );*/
 
-corrosive_engine_builder!(
+/*corrosive_engine_builder!(
     package "corrosive-ecs-renderer-backend",
     //package "corrosive-2d",
     package "corrosive-egui",
@@ -39,8 +41,20 @@ corrosive_engine_builder!(
     //setup "test2_0" after "run_renderer",
     //update "move_camera"
     update "rotate_model"
-);
+);*/
 
+corrosive_engine_builder!(
+    package "corrosive-position",
+    package "corrosive-ecs-renderer-backend",
+    package "corrosive-2d",
+    package "corrosive-egui",
+    package "corrosive-events",
+    //package "pixil",
+    //setup "pixil_test" after "run_renderer",
+    setup "test2_0" after "run_renderer",
+    update "move_camera" before "update_position"
+    //update "rotate_model"
+);
 fn main() {
     //create_engine();
     run_engine()

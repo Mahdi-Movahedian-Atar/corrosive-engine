@@ -47,7 +47,7 @@ impl<'a> RenderNode for UIRenderNode {
             occlusion_query_set: None,
         });
 
-        for item in &self.buffers.f_read().buffers {
+        for item in &self.buffers.read().buffers {
             render_pass.set_pipeline(&item.0.get().layout);
             render_pass.set_vertex_buffer(0, item.1.slice(..));
             render_pass.set_bind_group(0, &item.2.bind_group, &[]);
@@ -162,11 +162,11 @@ pub fn setup_ui_pass(graph: Res<RenderGraph>, buffers: Res<UIBuffers>) {
         })
     });
 
-    graph.f_write().add_node(Box::new(UIRenderNode {
+    graph.write().add_node(Box::new(UIRenderNode {
         buffers: buffers.clone(),
     }));
-    graph.f_write().prepare();
-    buffers.f_write().buffers.push(Arc::new((
+    graph.write().prepare();
+    buffers.write().buffers.push(Arc::new((
         ass,
         vertex_buffer,
         BindGroupData::new(uniform_bind_group, uniform_buffer),
@@ -176,7 +176,7 @@ pub fn setup_ui_pass(graph: Res<RenderGraph>, buffers: Res<UIBuffers>) {
 #[task]
 pub fn rerender_ui(nodes: Hierarchy<UiNode>) {
     nodes.get_roots().iter().for_each(|x| {
-        if let Reference::Some(node) = &*x.read().unwrap() {
+        if let Reference::Some(node) = &*x.read() {
             if node.modified == true {
                 for child in x.get_children() {}
             }

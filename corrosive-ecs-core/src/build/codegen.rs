@@ -2,7 +2,7 @@ use crate::build::app_scan::{
     AppPackage, DependencyGraph, DependencyType, LogicalExpression, LogicalOperator, TaskType,
 };
 use crate::build::components_scan::ComponentMap;
-use crate::build::tasks_scan::{MemberType, Task, TaskInput, TaskMap, TaskOutput};
+use crate::build::tasks_scan::{MemberTraitType, MemberType, Task, TaskInput, TaskMap, TaskOutput};
 use proc_macro2::{Span, TokenStream};
 use quote::quote;
 use std::collections::{HashMap, HashSet};
@@ -186,12 +186,31 @@ pub fn get_all_archetypes(
                         MemberType::Normal(t) => {
                             vec![t.clone()]
                         }
-                        MemberType::Trait(t) => trait_to_components
-                            .get(t)
-                            .expect("All keys must be present in the HashMap")
-                            .iter()
-                            .map(|x| x.clone())
-                            .collect(),
+                        MemberType::Trait(t) => {
+                            let i = match t {
+                                MemberTraitType::Lock(t) => {t}
+                                MemberTraitType::Ref(t) => {t}
+                                MemberTraitType::LockedRef(t) => {t}
+                                MemberTraitType::Member(t) => {t}
+                                MemberTraitType::Const(t) => {t}
+                            };
+                            trait_to_components
+                                .get(i)
+                                .expect(
+                                    format!("All keys must be present in the HashMap: {}", i).as_str(),
+                                )
+                                .iter()
+                                .map(|x| {
+                                    match t {
+                                        MemberTraitType::Lock(_) => format!("Locked<{}>",x),
+                                        MemberTraitType::Ref(_) => format!("Ref<{}>",x),
+                                        MemberTraitType::LockedRef(_) => format!("LockedRef<{}>",x),
+                                        MemberTraitType::Member(_) => format!("Member<{}>",x),
+                                        MemberTraitType::Const(_) => x.clone()
+                                    }
+                                })
+                                .collect()
+                        },
                     })
                     .collect();
 
@@ -362,7 +381,7 @@ pub fn generate_arch_types(arch_types: &ArchTypes) -> TokenStream {
                 //remove_fn
                 remove_fn.extend(quote! {
                     if index < self.#var_name.len() {
-                        self.#var_remove_name.write().unwrap().insert(index);
+                        self.#var_remove_name.write().insert(index);
                         return;
                     };
                     index -= self.#var_name.len();
@@ -389,7 +408,14 @@ pub fn generate_arch_types(arch_types: &ArchTypes) -> TokenStream {
                             format!("{}", t)
                         }
                         MemberType::Trait(t) => {
-                            format!("dyn {}", t)
+                            match t {
+                                MemberTraitType::Lock(t) => format!("Locked<dyn {} >", t),
+                                MemberTraitType::Ref(t) => format!("Ref<dyn {} >", t),
+                                MemberTraitType::LockedRef(t) => format!("LockedRef<dyn {} >", t),
+                                MemberTraitType::Member(t) => format!("Member<dyn {} >", t),
+                                MemberTraitType::Const(t) => format!("dyn {}", t)
+                            }
+
                         }
                     }
                     .as_str(),
@@ -438,7 +464,7 @@ pub fn generate_arch_types(arch_types: &ArchTypes) -> TokenStream {
     use crate::corrosive_engine::auto_prelude::*;
     use corrosive_ecs_core::ecs_core::EngineArch;
     use std::collections::HashSet;
-    use std::sync::RwLock;
+    use corrosive_ecs_core::ecs_core::parking_lot::RwLock;
             #code
             }
 }
@@ -781,7 +807,7 @@ fn generate_app_task_body<'a>(
                         let remove: TokenStream =
                             parse_str(format!("or{}", input_arch_type_index.0).as_str()).unwrap();
 
-                        arch_inputs.extend(quote! {&*#name.read().unwrap(),});
+                        arch_inputs.extend(quote! {&*#name.read(),});
                         arch_inputs.extend(quote! {&#remove,});
                     }
 
@@ -861,7 +887,7 @@ fn generate_app_task_body<'a>(
                     }
 
                     code.extend(quote! {
-                            (&#arch_name).write().unwrap().extend(#name.vec.into_iter().map(|(#map_left)| (#map_right)));
+                            (&#arch_name).write().extend(#name.vec.into_iter().map(|(#map_left)| (#map_right)));
                         });
                     index += 1;
                     arch_types_index += 1;
@@ -870,7 +896,7 @@ fn generate_app_task_body<'a>(
                     let name: TokenStream = parse_str(format!("o.{}", index).as_str()).unwrap();
 
                     code.extend(quote! {
-                        o_signals.write().unwrap().extend(#name.vec);
+                        o_signals.write().extend(#name.vec);
                     });
                     index += 1
                 }
@@ -976,16 +1002,16 @@ fn generate_app_task_body<'a>(
                 || task_options[task_name].0 == TaskType::Sync
             {
                 code = quote! {
-                    s.spawn(|| {
+                    thread::Builder::new().name(#task_name.to_string()).spawn_scoped(s,|| {
                         #start_signal
                         #dependency
                         #code
                         #end_signal
-                    });
+                    }).expect(format!("Failed to create a thread for {}",#task_name).as_str());
                 }
             } else {
                 code = quote! {
-                    s.spawn(|| {
+                    thread::Builder::new().name(#task_name.to_string()).spawn_scoped(s,|| {
                         #long_task_handle
                         loop {
                             #start_signal
@@ -993,7 +1019,7 @@ fn generate_app_task_body<'a>(
                             #code
                             #end_signal
                         }
-                    });
+                    }).expect(format!("Failed to create a thread for {}",#task_name).as_str());
                 }
             }
         }
@@ -1042,7 +1068,7 @@ impl LogicalExpression {
             }
             LogicalExpression::Signal(v) => {
                 let v: TokenStream = parse_str(format!("\"{}\"", v).as_str()).unwrap();
-                quote! {signals.read().unwrap().contains(#v)}
+                quote! {signals.read().contains(#v)}
             }
             LogicalExpression::State(n, t) => {
                 let n: TokenStream = parse_str(
@@ -1053,7 +1079,7 @@ impl LogicalExpression {
                 )
                 .unwrap();
                 let t: TokenStream = parse_str(t.as_str()).unwrap();
-                quote! {*#n.f_read() == #t}
+                quote! {*#n.read() == #t}
             }
             LogicalExpression::Not(v) => {
                 let v = v.get_code();
@@ -1161,7 +1187,7 @@ fn generate_app_variables(
         use std::mem::take;
         use std::sync::atomic::Ordering::SeqCst;
         use std::sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering};
-        use std::sync::RwLock;
+        use parking_lot::RwLock;
         use std::thread;
         use std::thread::{Scope, ScopedJoinHandle};
         use std::time::Instant;
@@ -1210,11 +1236,11 @@ fn generate_app_overwrite(arch_types: &ArchTypes) -> TokenStream {
                 if #lock_name.load(Ordering::SeqCst) > 0 {
                     return;
                     }
-                let mut write = #arch_name.write().unwrap();
+                let mut write = #arch_name.write();
                 let vlen = write.len();
 
                 if vlen > 0 {
-                    let indices_to_remove = take(&mut *#remove_name.write().unwrap());
+                    let indices_to_remove = take(&mut *#remove_name.write());
                     let mut new = Vec::with_capacity(vlen);
 
                     for (i, mut item) in write.drain(..).enumerate() {
@@ -1227,7 +1253,7 @@ fn generate_app_overwrite(arch_types: &ArchTypes) -> TokenStream {
 
                     *write = new;
                 }
-                write.extend(#overwrite_name.write().unwrap().drain(..));
+                write.extend(#overwrite_name.write().drain(..));
             });
         });
 
@@ -1244,8 +1270,8 @@ fn generate_app_overwrite(arch_types: &ArchTypes) -> TokenStream {
 
     quote! {
         #overwrite_thread_code
-        signals.write().unwrap().extend(o_signals.write().unwrap().drain());
-        *o_signals.write().unwrap() = HashSet::new();
+        signals.write().extend(o_signals.write().drain());
+        *o_signals.write() = HashSet::new();
         #overwrite_join_code
     }
 }

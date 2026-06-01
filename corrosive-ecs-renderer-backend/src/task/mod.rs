@@ -1,9 +1,12 @@
+use crate::assets::TextureAsset;
 use crate::comp::{App, RenderGraph, Renderer, WindowOptions};
 use crate::slang::ShaderManager;
 use crate::STATE;
+use corrosive_asset_manager::asset_server::{Asset, AssetServer};
 use corrosive_ecs_core::ecs_core::Res;
 use corrosive_ecs_core_macro::task;
 use std::thread;
+use wgpu::Texture;
 use winit::event_loop::{ControlFlow, EventLoop};
 
 #[task]
@@ -18,8 +21,10 @@ pub fn run_renderer(
         manager.sync_shaders().expect("failed_to_sync_shaders");
     }
     unsafe { STATE = None }
-    if re.f_read().0.is_none() {
-        re.f_write().0 = Some(thread::spawn(move || {
+    //todo: default assets
+    /*AssetServer::add_default(TextureAsset{texture:Texture::c})*/
+    if re.read().0.is_none() {
+        re.write().0 = Some(thread::spawn(move || {
             env_logger::init();
 
             let mut event_loop_builder = EventLoop::<()>::with_user_event();
@@ -47,6 +52,6 @@ pub fn run_renderer(
 
             event_loop_builder.run_app(&mut app).unwrap();
         }));
-        unsafe { while STATE.is_none() {} }
+        unsafe { while STATE.is_none() {std::hint::spin_loop() } }
     }
 }

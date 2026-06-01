@@ -13,7 +13,6 @@ pub mod task;
 pub use image;
 pub use wgpu;
 pub use winit;
-pub use bytemuck;
 
 pub(crate) static mut STATE: Option<State> = None;
 

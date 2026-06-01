@@ -1,0 +1,27 @@
+{
+  "name": "corrosive-position",
+  "path": "./src",
+  "setup_dependency": {
+    "dependents": {},
+    "in_degrees": {}
+  },
+  "runtime_dependency": {
+    "dependents": {
+      "Task(update_position)": []
+    },
+    "in_degrees": {
+      "Task(update_position)": 0
+    }
+  },
+  "sync_dependency": {
+    "dependents": {},
+    "in_degrees": {}
+  },
+  "tasks": {
+    "update_position": [
+      "Update",
+      null
+    ]
+  },
+  "packages": []
+}

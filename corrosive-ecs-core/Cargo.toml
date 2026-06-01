@@ -19,6 +19,7 @@ quote = "1.0.37"
 proc-macro2 = {version =  "1.0.91" , features = ["default","span-locations"]}
 serde_json = "1.0"
 bus = "2.4.1"
+parking_lot = "0.12.5"
 [lib]
 [features]
 default = ["core"]

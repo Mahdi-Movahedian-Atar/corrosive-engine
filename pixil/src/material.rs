@@ -1,4 +1,6 @@
-use crate::helper_functions::{transform_bind_group_layout, view_bind_group_layout, VERTEX_BUFFER_LAYOUT};
+use crate::helper_functions::{
+    VERTEX_BUFFER_LAYOUT, transform_bind_group_layout, view_bind_group_layout,
+};
 use crate::mesh::Vertex;
 use crate::task::renderer::{COLOR_PALLET, DYNAMIC_LIGHTS};
 use corrosive_asset_manager::asset_server::{Asset, AssetServer};
@@ -167,7 +169,7 @@ impl PixilMaterial for PixilDefaultMaterial {
                     layout: create_pipeline(&RenderPipelineDescriptor {
                         label: "pixil default pipeline asset".into(),
                         layout: Some(&create_pipeline_layout(&PipelineLayoutDescriptor {
-                            label: "pixil default pipeline asset descriptor".into(),
+                            label: "pixil temp".into(),
                             bind_group_layouts: &[
                                 &view_layout.get().layout,
                                 &transform_layout.get().layout,

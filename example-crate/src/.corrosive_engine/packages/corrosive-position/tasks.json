@@ -1,0 +1,37 @@
+{
+  "path": "C:\\Users\\Movahedians\\Documents\\Project\\corrosive-engine\\corrosive-position/src/task",
+  "sub_maps": [],
+  "tasks": [
+    {
+      "name": "update_position",
+      "inputs": [
+        {
+          "Arch": [
+            "positions",
+            [
+              {
+                "Normal": "Member<Position>"
+              }
+            ]
+          ]
+        },
+        {
+          "Arch": [
+            "updatable",
+            [
+              {
+                "Normal": "Member<Position>"
+              },
+              {
+                "Trait": {
+                  "Const": "UpdatePosition"
+                }
+              }
+            ]
+          ]
+        }
+      ],
+      "outputs": []
+    }
+  ]
+}

@@ -24,8 +24,8 @@ corrosive-asset-manager= {path = "corrosive-asset-manager" }
 corrosive-asset-manager-macro= {path = "corrosive-asset-manager-macro" }
 corrosive-events= {path = "corrosive-events" }
 corrosive-egui= {path = "corrosive-egui" }
-corrosive-position= {path = "corrosive-position" }
 pixil = {path = "pixil" }
+corrosive-position = {path = "corrosive-position" }
 example-crate= {path = "example-crate" }
 
 

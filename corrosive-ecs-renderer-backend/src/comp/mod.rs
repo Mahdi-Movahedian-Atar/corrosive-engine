@@ -54,7 +54,7 @@ impl Default for WindowOptions {
                  event: &WindowEvent| {
                     match event {
                         WindowEvent::Resized(t) => unsafe {
-                            match &app.window_options.f_read().starch_mode {
+                            match &app.window_options.read().starch_mode {
                                 StarchMode::Keep(w, h) => {
                                     let aspect = *w as f32 / *h as f32;
                                     if &t.width < w || &t.height < h {
@@ -138,7 +138,7 @@ impl Default for WindowOptions {
                             }
                         },
                         WindowEvent::RedrawRequested => {
-                            if let Some(t) = &app.window_options.f_read().window {
+                            if let Some(t) = &app.window_options.read().window {
                                 t.request_redraw();
                                 unsafe {
                                     if let Some(t) = &STATE {
@@ -488,7 +488,7 @@ impl<'a> State<'a> {
             .texture
             .create_view(&wgpu::TextureViewDescriptor::default());
 
-        self.render_graph.f_read().execute(
+        self.render_graph.read().execute(
             &self.device,
             &self.queue,
             &self.v_texture_view,
@@ -626,14 +626,14 @@ impl App {
 
 impl ApplicationHandler for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        self.window_options.f_write().window = Some(Arc::new(
+        self.window_options.write().window = Some(Arc::new(
             event_loop
                 .create_window(Window::default_attributes())
                 .unwrap(),
         ));
-        self.render_graph.f_write().prepare();
+        self.render_graph.write().prepare();
 
-        if let Some(t) = &self.window_options.f_read().window {
+        if let Some(t) = &self.window_options.read().window {
             let state = pollster::block_on(State::new(t.clone(), self.render_graph.clone()));
             unsafe {
                 STATE = Some(state);
@@ -650,7 +650,7 @@ impl ApplicationHandler for App {
         window_id: WindowId,
         event: WindowEvent,
     ) {
-        let funcs = self.window_options.f_read().func.clone(); // assuming func: Vec<Arc<Fn...>>
+        let funcs = self.window_options.read().func.clone(); // assuming func: Vec<Arc<Fn...>>
         for f in funcs {
             f.as_ref()(self, event_loop, &window_id, &event);
         }

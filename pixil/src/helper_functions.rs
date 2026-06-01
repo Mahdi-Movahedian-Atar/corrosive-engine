@@ -1,11 +1,14 @@
+use crate::mesh::Vertex;
 use corrosive_asset_manager::cache_server::{Cache, CacheServer};
 use corrosive_asset_manager_macro::static_hasher;
 use corrosive_ecs_renderer_backend::assets::BindGroupLayoutAsset;
 use corrosive_ecs_renderer_backend::public_functions::create_bind_group_layout;
-use corrosive_ecs_renderer_backend::wgpu::{BindGroupLayoutDescriptor, BindGroupLayoutEntry, BindingType, BufferAddress, BufferBindingType, ShaderStages, VertexAttribute, VertexBufferLayout, VertexFormat, VertexStepMode};
-use crate::mesh::Vertex;
+use corrosive_ecs_renderer_backend::wgpu::{
+    BindGroupLayoutDescriptor, BindGroupLayoutEntry, BindingType, BufferAddress, BufferBindingType,
+    ShaderStages, VertexAttribute, VertexBufferLayout, VertexFormat, VertexStepMode,
+};
 
-pub fn view_bind_group_layout() -> Cache<BindGroupLayoutAsset> {
+pub(crate) fn view_bind_group_layout() -> Cache<BindGroupLayoutAsset> {
     CacheServer::get_or_add(static_hasher!("ViewBindGroupLayout"), || {
         Ok(BindGroupLayoutAsset {
             layout: create_bind_group_layout(&BindGroupLayoutDescriptor {
@@ -76,7 +79,7 @@ pub fn view_bind_group_layout() -> Cache<BindGroupLayoutAsset> {
         })
     })
 }
-pub fn transform_bind_group_layout() -> Cache<BindGroupLayoutAsset> {
+pub(crate) fn transform_bind_group_layout() -> Cache<BindGroupLayoutAsset> {
     CacheServer::get_or_add(static_hasher!("PixilTransformBindGroupLayout"), || {
         Ok(BindGroupLayoutAsset {
             layout: create_bind_group_layout(&BindGroupLayoutDescriptor {
@@ -95,7 +98,7 @@ pub fn transform_bind_group_layout() -> Cache<BindGroupLayoutAsset> {
         })
     })
 }
-pub const VERTEX_BUFFER_LAYOUT: [VertexBufferLayout; 1] = [VertexBufferLayout {
+pub(crate) const VERTEX_BUFFER_LAYOUT: [VertexBufferLayout; 1] = [VertexBufferLayout {
     array_stride: size_of::<Vertex>() as BufferAddress,
     step_mode: VertexStepMode::Vertex,
     attributes: &[
@@ -108,11 +111,6 @@ pub const VERTEX_BUFFER_LAYOUT: [VertexBufferLayout; 1] = [VertexBufferLayout {
             format: VertexFormat::Float32x3,
             offset: size_of::<[f32; 3]>() as BufferAddress,
             shader_location: 1,
-        },
-        VertexAttribute {
-            format: VertexFormat::Float32x2,
-            offset: size_of::<[f32; 6]>() as BufferAddress,
-            shader_location: 2,
         },
     ],
 }];

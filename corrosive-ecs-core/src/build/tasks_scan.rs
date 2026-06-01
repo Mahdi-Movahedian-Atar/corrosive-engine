@@ -19,7 +19,15 @@ pub struct Task {
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, Eq, Hash, PartialEq)]
 pub enum MemberType {
     Normal(String),
-    Trait(String),
+    Trait(MemberTraitType),
+}
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, Eq, Hash, PartialEq)]
+pub enum MemberTraitType {
+    Lock(String),
+    Ref(String),
+    LockedRef(String),
+    Member(String),
+    Const(String),
 }
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, Eq, Hash, PartialEq)]
 pub enum TaskInput {
@@ -212,13 +220,36 @@ pub fn get_task_input(token_stream: Punctuated<FnArg, Comma>) -> Vec<TaskInput> 
                                     let elems: Vec<MemberType> = elems
                                         .iter()
                                         .map(|elem| {
-                                            let val = elem.to_token_stream().to_string();
-                                            if val.starts_with("& dyn ") {
-                                                MemberType::Trait(
-                                                    val.replace("dyn ", "")
+                                            let mut val = elem.to_token_stream().to_string();
+                                            if val.contains("dyn ") {
+                                                MemberType::Trait({
+                                                    let mut val = val
+                                                        .replace("dyn ", "")
                                                         .replace(" ", "")
-                                                        .replace("&", ""),
-                                                )
+                                                        .replace("&", "");
+                                                    if val.contains("LockedRef<") {
+                                                        val.pop();
+                                                        MemberTraitType::LockedRef(
+                                                            val.replace("LockedRef<", ""),
+                                                        )
+                                                    }
+                                                     else if val.contains("Ref<") {
+                                                        val.pop();
+                                                        MemberTraitType::Ref(val.replace("Ref<", ""))
+                                                    } else if val.contains("Locked<") {
+                                                        val.pop();
+                                                        MemberTraitType::Lock(
+                                                            val.replace("Locked<", ""),
+                                                        )
+                                                    } else if val.contains("Member<") {
+                                                        val.pop();
+                                                        MemberTraitType::Member(
+                                                            val.replace("Member<", ""),
+                                                        )
+                                                    } else {
+                                                        MemberTraitType::Const(val)
+                                                    }
+                                                })
                                             } else {
                                                 MemberType::Normal(
                                                     val.replace(" ", "").replace("&", ""),
@@ -228,14 +259,37 @@ pub fn get_task_input(token_stream: Punctuated<FnArg, Comma>) -> Vec<TaskInput> 
                                         .collect();
                                     inputs.push(TaskInput::Arch(name, elems));
                                 } else {
-                                    let val = inner_type.to_token_stream().to_string();
+                                    let mut val = inner_type.to_token_stream().to_string();
                                     let new_val: MemberType;
-                                    if val.starts_with("& dyn ") {
-                                        new_val = MemberType::Trait(
-                                            val.replace("dyn ", "")
+                                    if val.starts_with("dyn ") {
+                                        new_val = MemberType::Trait({
+                                            let mut val = val
+                                                .replace("dyn ", "")
                                                 .replace(" ", "")
-                                                .replace("&", ""),
-                                        )
+                                                .replace("&", "");
+                                            if val.contains("LockedRef<") {
+                                                val.pop();
+                                                MemberTraitType::LockedRef(
+                                                    val.replace("LockedRef<", ""),
+                                                )
+                                            }
+                                            else if val.contains("Ref<") {
+                                                val.pop();
+                                                MemberTraitType::Ref(val.replace("Ref<", ""))
+                                            } else if val.contains("Locked<") {
+                                                val.pop();
+                                                MemberTraitType::Lock(
+                                                    val.replace("Locked<", ""),
+                                                )
+                                            } else if val.contains("Member<") {
+                                                val.pop();
+                                                MemberTraitType::Member(
+                                                    val.replace("Member<", ""),
+                                                )
+                                            } else {
+                                                MemberTraitType::Const(val)
+                                            }
+                                        })
                                     } else {
                                         new_val = MemberType::Normal(
                                             val.replace(" ", "").replace("&", ""),

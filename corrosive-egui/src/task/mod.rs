@@ -23,13 +23,13 @@ struct EguiNode {
 }
 impl EguiNode {
     fn update(&self) -> egui::FullOutput {
-        let mut lock = self.egui_object.f_write();
+        let mut lock = self.egui_object.write();
         match &mut lock.state {
             None => {
                 panic!()
             }
             Some(t) => unsafe {
-                let raw_input = t.0.take_egui_input(self.window_options.f_read().window());
+                let raw_input = t.0.take_egui_input(self.window_options.read().window());
                 t.0.egui_ctx().run(raw_input, |ctx| {
                     t.1(ctx);
                     let pointer = ctx.pointer_hover_pos().unwrap_or(Pos2::new(0.0, 0.0));
@@ -45,32 +45,32 @@ impl EguiNode {
                         match x.cursor_icon {
                             egui::CursorIcon::PointingHand => self
                                 .window_options
-                                .f_read()
+                                .read()
                                 .window()
                                 .set_cursor(CursorIcon::Pointer),
                             egui::CursorIcon::Text => self
                                 .window_options
-                                .f_read()
+                                .read()
                                 .window()
                                 .set_cursor(CursorIcon::Text),
                             egui::CursorIcon::ResizeHorizontal => self
                                 .window_options
-                                .f_read()
+                                .read()
                                 .window()
                                 .set_cursor(CursorIcon::RowResize),
                             egui::CursorIcon::ResizeVertical => self
                                 .window_options
-                                .f_read()
+                                .read()
                                 .window()
                                 .set_cursor(CursorIcon::ColResize),
                             egui::CursorIcon::Crosshair => self
                                 .window_options
-                                .f_read()
+                                .read()
                                 .window()
                                 .set_cursor(CursorIcon::Crosshair),
                             _ => self
                                 .window_options
-                                .f_read()
+                                .read()
                                 .window()
                                 .set_cursor(CursorIcon::Default),
                         };
@@ -95,11 +95,11 @@ impl RenderNode for EguiNode {
     ) {
         let egui_output = self.update();
 
-        let mut egui_lock = self.egui_object.f_write();
+        let mut egui_lock = self.egui_object.write();
 
         let input_enabled = egui_lock.input;
         if input_enabled {
-            let window = self.window_options.f_read();
+            let window = self.window_options.read();
             let mut input_events = INPUT.lock().unwrap();
 
             if let Some(state) = &mut egui_lock.state {
@@ -170,12 +170,12 @@ pub fn start_egui(
     let ctx = Context::default();
     egui_extras::install_image_loaders(&ctx);
     {
-        let mut lock = egui_object.f_write();
+        let mut lock = egui_object.write();
         lock.state = Some((
             EguiState::new(
                 ctx.clone(),
                 ctx.viewport_id(),
-                window_options.f_read().window(),
+                window_options.read().window(),
                 None,
                 None,
                 None,
@@ -191,7 +191,7 @@ pub fn start_egui(
         ));
     }
     window_options
-        .f_write()
+        .write()
         .func
         .push(Arc::new(|_, _, _, window_event: &WindowEvent| {
             let mut input = window_event.clone();
@@ -208,11 +208,11 @@ pub fn start_egui(
             INPUT.lock().unwrap().push(input);
         }));
 
-    graph.f_write().add_node(Box::new(EguiNode {
+    graph.write().add_node(Box::new(EguiNode {
         window_options: window_options.clone(),
         egui_object: egui_object.clone(),
-        scale_factor: window_options.f_read().window().scale_factor() as f32,
+        scale_factor: window_options.read().window().scale_factor() as f32,
     }));
-    graph.f_write().add_dependency("Renderer2D", "egui");
-    graph.f_write().prepare()
+    graph.write().add_dependency("Renderer2D", "egui");
+    graph.write().prepare()
 }

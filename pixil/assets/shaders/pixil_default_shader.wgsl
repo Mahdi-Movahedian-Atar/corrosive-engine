@@ -1,7 +1,6 @@
 struct VertexInput {
     @location(0) position: vec3<f32>,
     @location(1) normal: vec3<f32>,
-    @location(2) uv: vec2<f32>,
 }
 
 struct VertexOutput {
@@ -88,8 +87,6 @@ fn vs_main(input: VertexInput) -> VertexOutput {
         transform_matrix[2].xyz
     );
     output.view_normal = normalize(normal_matrix * input.normal);
-
-    output.uv = input.uv;
 
     return output;
 }

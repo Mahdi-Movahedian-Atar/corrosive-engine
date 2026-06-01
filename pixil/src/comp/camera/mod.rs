@@ -1,5 +1,6 @@
 use crate::comp::position_pixil::PositionPixil;
 use crate::comp::render::PixilRenderSettings;
+use crate::task::renderer::DYNAMIC_LIGHTS;
 use bytemuck::cast_slice;
 use corrosive_ecs_core::ecs_core::{LockedRef, Member};
 use corrosive_ecs_core_macro::{Component, Resource};
@@ -11,7 +12,6 @@ use glam::Mat4;
 use std::cell::LazyCell;
 use std::sync::LazyLock;
 use std::sync::atomic::{AtomicBool, Ordering};
-use crate::task::renderer::DYNAMIC_LIGHTS;
 
 #[derive(Component, Debug)]
 pub struct PixilCamera {
@@ -123,7 +123,7 @@ impl ActivePixilCamera {
                     [c.unwrap().near, c.unwrap().far],
                 )
             };
-            let view = { t.position.f_read().unwrap().view() };
+            let view = { t.position.read().unwrap().view() };
             write_to_buffer(
                 &self.view_buffer,
                 0,
@@ -135,7 +135,7 @@ impl ActivePixilCamera {
                 bytemuck::bytes_of(&{
                     let (_, _, p) = t
                         .position
-                        .f_read()
+                        .read()
                         .unwrap()
                         .global
                         .to_scale_rotation_translation();
@@ -143,7 +143,12 @@ impl ActivePixilCamera {
                 }),
             );
 
-            DYNAMIC_LIGHTS.set_frustum_corners_world((projection * view).inverse(),projection,near_far[0],near_far[1]);
+            DYNAMIC_LIGHTS.set_frustum_corners_world(
+                (projection * view).inverse(),
+                projection,
+                near_far[0],
+                near_far[1],
+            );
         }
     }
     pub(crate) fn update_camera_data(&self) {
