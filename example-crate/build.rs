@@ -4,7 +4,7 @@ use std::process::Command;
 
 pub fn main() {
     let current_dir = env::current_dir().expect("Failed to get current directory");
-    env::set_var("CORROSIVE_APP_ROOT", &current_dir);
+    unsafe { env::set_var("CORROSIVE_APP_ROOT", &current_dir) };
     create_engine();
     Command::new("cargo")
         .arg("fmt")

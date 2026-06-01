@@ -21,8 +21,8 @@
       "Task(update_2d_positions)": []
     },
     "in_degrees": {
-      "Task(update_2d_positions)": 1,
-      "Task(update_position)": 0
+      "Task(update_position)": 0,
+      "Task(update_2d_positions)": 1
     }
   },
   "sync_dependency": {
@@ -30,12 +30,12 @@
     "in_degrees": {}
   },
   "tasks": {
-    "start_2d_renderer": [
-      "Setup",
-      null
-    ],
     "update_2d_positions": [
       "Update",
+      null
+    ],
+    "start_2d_renderer": [
+      "Setup",
       null
     ]
   },

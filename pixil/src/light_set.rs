@@ -420,7 +420,7 @@ impl DynamicLightSet {
             address_mode_w: wgpu::AddressMode::ClampToEdge,
             mag_filter: wgpu::FilterMode::Linear,
             min_filter: wgpu::FilterMode::Linear,
-            mipmap_filter: wgpu::FilterMode::Nearest,
+            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
             compare: Some(wgpu::CompareFunction::LessEqual),
             lod_min_clamp: 0.0,
             lod_max_clamp: 100.0,
@@ -781,10 +781,10 @@ impl DynamicLightSet {
                     layout: Some(&create_pipeline_layout(&PipelineLayoutDescriptor {
                         label: Some("ShadowRenderPipelineLayout"),
                         bind_group_layouts: &[
-                            &directional_light_shadow_map_bind_group_layout,
-                            &transform_bind_group_layout().get().layout,
+                            Option::from(&directional_light_shadow_map_bind_group_layout),
+                            Option::from(&transform_bind_group_layout().get().layout),
                         ],
-                        push_constant_ranges: &[],
+                        immediate_size: 0,
                     })),
                     vertex: wgpu::VertexState {
                         module: &create_shader_module(
@@ -808,14 +808,14 @@ impl DynamicLightSet {
                     },
                     depth_stencil: Some(wgpu::DepthStencilState {
                         format: wgpu::TextureFormat::Depth32Float,
-                        depth_write_enabled: true,
-                        depth_compare: wgpu::CompareFunction::LessEqual,
+                        depth_write_enabled: Option::from(true),
+                        depth_compare: Option::from(wgpu::CompareFunction::LessEqual),
                         stencil: wgpu::StencilState::default(),
                         bias: Default::default(),
                     }),
                     multisample: Default::default(),
-                    multiview: None,
                     cache: None,
+                    multiview_mask: None,
                 },
             ),
             directional_light_shadow_map_bind_group_layout,

@@ -1,7 +1,9 @@
-use glam::Vec2;
+use corrosive_ecs_renderer_backend::bytemuck;
+use corrosive_position::glam::Vec2;
 use corrosive_position::comp::Position;
 
 #[derive(bytemuck::Pod, bytemuck::Zeroable, Debug, Clone, Copy)]
+#[bytemuck(crate = "self::bytemuck")]
 #[repr(C)]
 pub struct Vertex2D {
     pub position: [f32; 3],

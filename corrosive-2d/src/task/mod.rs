@@ -12,11 +12,11 @@ use corrosive_ecs_renderer_backend::wgpu::{
     BufferUsages, Color, LoadOp, Operations, RenderPass, RenderPassColorAttachment,
     RenderPassDepthStencilAttachment, RenderPassDescriptor, StoreOp,
 };
-use corrosive_ecs_renderer_backend::{public_functions, wgpu};
+use corrosive_ecs_renderer_backend::{bytemuck, public_functions, wgpu};
 use corrosive_position::comp::Position;
 use corrosive_position::position_operations::Move;
 use crossbeam_channel::{unbounded, Receiver, Sender};
-use glam::{Mat4, Vec3, Vec4};
+use corrosive_position::glam::{Mat4, Vec3, Vec4};
 use std::cmp::PartialEq;
 use std::sync::atomic::Ordering;
 
@@ -38,6 +38,7 @@ impl RenderNode for Renderer2DNode {
             label: Some("2D Render Pass"),
             color_attachments: &[Option::from(RenderPassColorAttachment {
                 view,
+                depth_slice: None,
                 resolve_target: None,
                 ops: Operations {
                     load: LoadOp::Clear(Color {
@@ -52,6 +53,7 @@ impl RenderNode for Renderer2DNode {
             depth_stencil_attachment: None,
             timestamp_writes: None,
             occlusion_query_set: None,
+            multiview_mask: None,
         });
         RENDERABLE_OBJECTS
             .read()

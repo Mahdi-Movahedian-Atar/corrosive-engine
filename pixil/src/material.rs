@@ -119,7 +119,7 @@ impl PixilMaterial for PixilDefaultMaterial {
             address_mode_w: wgpu::AddressMode::ClampToEdge,
             mag_filter: wgpu::FilterMode::Nearest,
             min_filter: wgpu::FilterMode::Nearest,
-            mipmap_filter: wgpu::FilterMode::Nearest,
+            mipmap_filter: wgpu::MipmapFilterMode::Nearest,
             lod_min_clamp: 0.0,
             lod_max_clamp: 0.0,
             compare: None,
@@ -171,16 +171,16 @@ impl PixilMaterial for PixilDefaultMaterial {
                         layout: Some(&create_pipeline_layout(&PipelineLayoutDescriptor {
                             label: "pixil temp".into(),
                             bind_group_layouts: &[
-                                &view_layout.get().layout,
-                                &transform_layout.get().layout,
-                                &DYNAMIC_LIGHTS
+                                Option::from(&view_layout.get().layout),
+                                Option::from(&transform_layout.get().layout),
+                                Option::from(&DYNAMIC_LIGHTS
                                     .data
                                     .lock()
                                     .unwrap()
-                                    .bind_group_fragment_layout,
-                                &material_bind_group_layout.get().layout,
+                                    .bind_group_fragment_layout),
+                                Option::from(&material_bind_group_layout.get().layout),
                             ],
-                            push_constant_ranges: &[],
+                            immediate_size: 0,
                         })),
                         vertex: VertexState {
                             module: &shader,
@@ -199,8 +199,8 @@ impl PixilMaterial for PixilDefaultMaterial {
                         },
                         depth_stencil: Option::from(DepthStencilState {
                             format: TextureFormat::Depth32Float,
-                            depth_write_enabled: true,
-                            depth_compare: CompareFunction::Less,
+                            depth_write_enabled: Option::from(true),
+                            depth_compare: Option::from(CompareFunction::Less),
                             stencil: Default::default(),
                             bias: Default::default(),
                         }),
@@ -229,8 +229,8 @@ impl PixilMaterial for PixilDefaultMaterial {
                             .into()],
                         }
                         .into(),
-                        multiview: None,
                         cache: None,
+                        multiview_mask: None,
                     }),
                 })
             }),

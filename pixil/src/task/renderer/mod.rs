@@ -123,6 +123,7 @@ impl RenderNode for RenderPixilNode {
                             ),
                             timestamp_writes: None,
                             occlusion_query_set: None,
+                            multiview_mask: None,
                         });
                         for k in DYNAMIC_OBJECTS.data.lock().unwrap().enabled.iter() {
                             render_pass
@@ -148,6 +149,7 @@ impl RenderNode for RenderPixilNode {
                 label: Some("Pixil Low Resolutions"),
                 color_attachments: &[Option::from(RenderPassColorAttachment {
                     view: lock.get_render_view(),
+                    depth_slice: None,
                     resolve_target: None,
                     ops: Operations {
                         load: LoadOp::Clear(Color::BLACK),
@@ -164,6 +166,7 @@ impl RenderNode for RenderPixilNode {
                 }),
                 timestamp_writes: None,
                 occlusion_query_set: None,
+                multiview_mask: None,
             });
             for i in DYNAMIC_OBJECTS.data.lock().unwrap().enabled.iter() {
                 render_pass.set_pipeline(i.pipeline);
@@ -186,6 +189,7 @@ impl RenderNode for RenderPixilNode {
                 label: Some("Pixil high resolutions"),
                 color_attachments: &[Some(RenderPassColorAttachment {
                     view,
+                    depth_slice: None,
                     resolve_target: None,
                     ops: Operations {
                         load: LoadOp::Load,
@@ -195,6 +199,7 @@ impl RenderNode for RenderPixilNode {
                 depth_stencil_attachment: None,
                 timestamp_writes: None,
                 occlusion_query_set: None,
+                multiview_mask: None,
             });
 
             render_pass.set_pipeline(&self.render_pipeline);
@@ -279,7 +284,7 @@ pub fn start_pixil_renderer(
         address_mode_w: wgpu::AddressMode::ClampToEdge,
         mag_filter: wgpu::FilterMode::Nearest,
         min_filter: wgpu::FilterMode::Nearest,
-        mipmap_filter: wgpu::FilterMode::Nearest,
+        mipmap_filter: wgpu::MipmapFilterMode::Nearest,
         lod_min_clamp: 0.0,
         lod_max_clamp: 0.0,
         compare: None,
@@ -355,8 +360,8 @@ pub fn start_pixil_renderer(
 
     let pipeline_layout = device.create_pipeline_layout(&PipelineLayoutDescriptor {
         label: Some("PixilRendererPipelineLayout"),
-        bind_group_layouts: &[&bind_group_layout],
-        push_constant_ranges: &[],
+        bind_group_layouts: &[Option::from(&bind_group_layout)],
+        immediate_size: 0,
     });
 
     let pipeline = device.create_render_pipeline(&RenderPipelineDescriptor {
@@ -384,8 +389,8 @@ pub fn start_pixil_renderer(
         },
         depth_stencil: None,
         multisample: Default::default(),
-        multiview: None,
         cache: None,
+        multiview_mask: None,
     });
 
     //clusters
@@ -491,8 +496,8 @@ pub fn start_pixil_renderer(
         label: "Clustering pipeline".into(),
         layout: Some(&device.create_pipeline_layout(&PipelineLayoutDescriptor {
             label: "Clustering pipeline layout".into(),
-            bind_group_layouts: &[&cluster_bind_group_layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Option::from(&cluster_bind_group_layout)],
+            immediate_size: 0,
         })),
         module: &(device.create_shader_module(ShaderModuleDescriptor {
             label: Some("pixil clustering shader"),
@@ -570,14 +575,14 @@ pub fn start_pixil_renderer(
             &device.create_pipeline_layout(&PipelineLayoutDescriptor {
                 label: "Light pipeline layout".into(),
                 bind_group_layouts: &[
-                    &light_bind_group_layout,
-                    &DYNAMIC_LIGHTS
+                    Option::from(&light_bind_group_layout),
+                    Option::from(&DYNAMIC_LIGHTS
                         .data
                         .lock()
                         .unwrap()
-                        .bind_group_compute_layout,
+                        .bind_group_compute_layout),
                 ],
-                push_constant_ranges: &[],
+                immediate_size: 0,
             }),
         ),
         module: &(device.create_shader_module(ShaderModuleDescriptor {

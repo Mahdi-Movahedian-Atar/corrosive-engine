@@ -1,6 +1,6 @@
 use corrosive_ecs_core::ecs_core::{Locked, Ref};
 use corrosive_ecs_core::trait_for;
-use corrosive_ecs_core_macro::{task, trait_bound, Component};
+use corrosive_ecs_core_macro::{Component, task, trait_bound};
 pub mod sub;
 
 #[derive(Debug, Component)]

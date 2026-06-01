@@ -17,7 +17,7 @@ use corrosive_ecs_renderer_backend::material::Material;
 use corrosive_ecs_renderer_backend::public_functions::*;
 use corrosive_ecs_renderer_backend::wgpu::*;
 use crossbeam_channel::{Receiver, Sender};
-use glam::{EulerRot, Mat3, Mat4, Quat, Vec2, Vec3};
+use corrosive_position::glam::{EulerRot, Mat3, Mat4, Quat, Vec2, Vec3};
 use std::cell::UnsafeCell;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::RwLock;

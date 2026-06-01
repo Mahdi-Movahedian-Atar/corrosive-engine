@@ -1,11 +1,11 @@
-use bytemuck::{Pod, Zeroable};
-use glam::Mat4;
+use corrosive_position::glam::Mat4;
 use corrosive_asset_manager::asset_server::{Asset, AssetObject, AssetServer};
 use corrosive_asset_manager::dynamic_hasher;
 use corrosive_asset_manager_macro::static_hasher;
 use corrosive_ecs_core::trait_for;
 use corrosive_ecs_core_macro::Component;
 use corrosive_ecs_renderer_backend::assets::{BindGroupLayoutAsset, PipelineAsset, TextureAsset};
+use corrosive_ecs_renderer_backend::bytemuck;
 use corrosive_ecs_renderer_backend::color::Color;
 use corrosive_ecs_renderer_backend::public_functions::{create_bind_group, create_bind_group_layout, create_buffer_init, create_pipeline, create_pipeline_layout, create_sampler, create_shader_module, get_resolution_bind_group, get_resolution_bind_group_layout, get_surface_format, write_to_buffer};
 use corrosive_ecs_renderer_backend::wgpu::{BindGroup, BindGroupEntry, BindGroupLayoutDescriptor, BindGroupLayoutEntry, BindingResource, BindingType, BlendState, Buffer, BufferAddress, BufferBindingType, BufferUsages, ColorTargetState, ColorWrites, Face, FragmentState, FrontFace, PipelineLayoutDescriptor, PolygonMode, PrimitiveState, PrimitiveTopology, RenderPass, RenderPipelineDescriptor, SamplerBindingType, SamplerDescriptor, ShaderStages, TextureSampleType, TextureViewDescriptor, TextureViewDimension, VertexAttribute, VertexBufferLayout, VertexFormat, VertexState, VertexStepMode};
@@ -43,7 +43,8 @@ impl Default for Line2d {
     }
 }
 #[repr(C)]
-#[derive(Copy, Clone, bytemuck::Pod, bytemuck::Zeroable)]
+#[derive(Copy, Clone,bytemuck::Pod, bytemuck::Zeroable)]
+#[bytemuck(crate = "self::bytemuck")]
 struct Line2DData{
     start:[f32;2],
     end:[f32;2],
@@ -160,11 +161,11 @@ impl LineCanvas2D {
                         layout: Some(&create_pipeline_layout(&PipelineLayoutDescriptor {
                             label: "line_canvas_2d_pipeline_layout".into(),
                             bind_group_layouts: &[
-                                &bind_group_layout_asset.get().layout,
-                                get_resolution_bind_group_layout(),
-                                &material2d.get_bind_group_layout().get().layout,
+                                Some(&bind_group_layout_asset.get().layout),
+                                Some(get_resolution_bind_group_layout()),
+                                     Some(&material2d.get_bind_group_layout().get().layout),
                             ],
-                            push_constant_ranges: &[],
+                            immediate_size: 0,
                         })),
                         vertex: VertexState {
                             module: &create_shader_module(shader.0, shader.1.as_str()),
@@ -220,8 +221,8 @@ impl LineCanvas2D {
                                 .into()],
                         }
                             .into(),
-                        multiview: None,
                         cache: None,
+                        multiview_mask: None,
                     }),
                 })
             },

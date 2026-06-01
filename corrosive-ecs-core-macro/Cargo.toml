@@ -1,7 +1,7 @@
 [package]
 name = "corrosive-ecs-core-macro"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 description = "Macros for Core Functionality of Corrosive Engine"
 license = "AGPL-3.0-only OR LicenseRef-Proprietary"
 repository = "https://github.com/Mahdi-Movahedian-Atar/corrosive-engine"

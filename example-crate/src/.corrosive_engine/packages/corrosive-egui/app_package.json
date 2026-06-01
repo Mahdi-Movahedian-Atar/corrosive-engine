@@ -9,8 +9,8 @@
       ]
     },
     "in_degrees": {
-      "Task(start_egui)": 0,
-      "Task(run_renderer)": 1
+      "Task(run_renderer)": 1,
+      "Task(start_egui)": 0
     }
   },
   "runtime_dependency": {

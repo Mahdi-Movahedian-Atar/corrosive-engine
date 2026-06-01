@@ -1,6 +1,6 @@
 use corrosive_ecs_core_macro::Component;
 use corrosive_position::comp::Position;
-use glam::Vec2;
+use corrosive_position::glam::Vec2;
 use std::collections::{HashMap, HashSet, VecDeque};
 use crate::mesh2d::{Point2D, Triangle2D};
 

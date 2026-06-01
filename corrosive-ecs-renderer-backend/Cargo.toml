@@ -1,7 +1,7 @@
 [package]
 name = "corrosive-ecs-renderer-backend"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 [lib]
 
 [dependencies]
@@ -10,16 +10,16 @@ corrosive-ecs-core-macro = { version = "0.1.0", path = "../corrosive-ecs-core-ma
 corrosive-asset-manager = { version = "0.1.0", path = "../corrosive-asset-manager" }
 corrosive-asset-manager-macro = { version = "0.1.0", path = "../corrosive-asset-manager-macro" }
 env_logger = "0.11.6"
-wgpu = "24.0.1"
-winit = "0.30.9"
+wgpu = "29.0.3"
+winit = "0.30.13"
 rayon = "1.10.0"
 pollster = "0.4.0"
-bytemuck = "1.21.0"
+bytemuck = { version ="1.25.0",features = ["derive","bytemuck_derive"] }
 reqwest = {version =  "0.12.15",features = ["blocking"] }
-zip = "2.6.1"
+zip = "8.6.0"
 tar = "0.4.44"
 walkdir = "2.5.0"
-image = "0.25.6"
+image = "0.25.10"
 
 [build-dependencies]
 corrosive-ecs-core = {path = "../corrosive-ecs-core" , features = ["build"]}

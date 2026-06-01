@@ -1,7 +1,7 @@
 pub mod other_tasks;
 
 use crate::comp::sub::{MarkedResources, Position3, Position4, StateExample};
-use crate::comp::{test, Position1, Position2};
+use crate::comp::{Position1, Position2, test};
 use crate::corrosive_engine;
 use corrosive_2d::comp::camera2d::{ActiveCamera2D, Camera2D};
 use corrosive_2d::comp::line2d::{Line2d, LineCanvas2D, LineCanvas2DDescriptor};
@@ -21,6 +21,7 @@ use corrosive_ecs_renderer_backend::comp::{StarchMode, WindowOptions};
 use corrosive_ecs_renderer_backend::winit::keyboard::KeyCode;
 use corrosive_events::comp::Inputs;
 use corrosive_position::comp::Position;
+use corrosive_position::glam::{Quat, Vec3};
 use corrosive_position::position_operations::Move;
 use pixil::color_palette::ColorRange;
 use pixil::comp::camera::{ActivePixilCamera, PixilCamera};
@@ -30,7 +31,6 @@ use pixil::comp::light::directional_light::DirectionalLight;
 use pixil::comp::light::point_light::PointLight;
 use pixil::comp::light::spot_light::SpotLight;
 use pixil::comp::position_pixil::PositionPixil;
-use pixil::glam::{Quat, Vec3};
 use pixil::material::{PixilDefaultMaterial, PixilMaterial};
 use pixil::position_operations::MovePixil;
 use pixil::task::renderer::COLOR_PALLET;
@@ -39,7 +39,7 @@ use std::iter::Map;
 use std::process::id;
 use std::vec::IntoIter;
 
-#[task]
+/*#[task]
 pub fn pixil_test(
     h: Hierarchy<PositionPixil>,
     ac: Res<ActivePixilCamera>,
@@ -186,14 +186,14 @@ pub fn pixil_test(
     //r5.add((spot_light, dp));
 
     (r, r2, r3, r4, r5)
-}
+}*/
 #[task]
 pub fn rotate_model(r: Arch<(&PixilDynamicObject, &Member<PositionPixil>)>, delta_time: DeltaTime) {
-    for i in r.iter() {
+    /*for i in r.iter() {
         MovePixil::start(i.1)
             .rotate_around_global((1.0 * delta_time) as f32, Vec3::Y)
             .finish();
-    }
+    }*/
 }
 #[task]
 pub fn test2_0(

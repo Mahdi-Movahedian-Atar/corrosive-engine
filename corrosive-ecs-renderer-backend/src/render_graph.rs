@@ -100,7 +100,7 @@ impl RenderGraph {
 
         let mut queue: Vec<usize> = in_degree
             .iter()
-            .filter(|(_, &deg)| deg == 0)
+            .filter(|&(_, &deg)| deg == 0)
             .map(|(k, _)| k.clone())
             .collect();
         let mut order = Vec::new();

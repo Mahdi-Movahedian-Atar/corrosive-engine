@@ -5,8 +5,10 @@ use corrosive_ecs_renderer_backend::public_functions::{
     create_buffer_init, get_window_resolution, write_to_buffer,
 };
 use corrosive_position::comp::Position;
-use glam::{Vec2, Vec3};
+use corrosive_position::glam::{Vec2, Vec3};
 use std::sync::{Arc, Mutex, RwLock};
+use corrosive_ecs_renderer_backend::bytemuck;
+use corrosive_position::glam;
 
 #[derive(Component, Default)]
 pub struct Camera2D {

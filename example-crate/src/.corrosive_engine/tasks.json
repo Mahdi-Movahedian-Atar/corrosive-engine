@@ -42,61 +42,6 @@
   ],
   "tasks": [
     {
-      "name": "pixil_test",
-      "inputs": [
-        {
-          "Hierarchy": [
-            "h",
-            "PositionPixil"
-          ]
-        },
-        {
-          "Resources": [
-            "ac",
-            "ActivePixilCamera"
-          ]
-        },
-        {
-          "Resources": [
-            "window_option",
-            "WindowOptions"
-          ]
-        }
-      ],
-      "outputs": [
-        {
-          "Arch": [
-            "PixilDynamicObject",
-            "Member<PositionPixil>"
-          ]
-        },
-        {
-          "Arch": [
-            "LockedRef<PixilCamera>",
-            "Member<PositionPixil>"
-          ]
-        },
-        {
-          "Arch": [
-            "Locked<DirectionalLight>",
-            "Member<PositionPixil>"
-          ]
-        },
-        {
-          "Arch": [
-            "Locked<PointLight>",
-            "Member<PositionPixil>"
-          ]
-        },
-        {
-          "Arch": [
-            "Locked<SpotLight>",
-            "Member<PositionPixil>"
-          ]
-        }
-      ]
-    },
-    {
       "name": "rotate_model",
       "inputs": [
         {

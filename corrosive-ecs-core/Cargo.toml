@@ -1,7 +1,7 @@
 [package]
 name = "corrosive-ecs-core"
 version = "0.1.0"
-edition = "2021"
+edition = "2024"
 authors = ["Mahdi Movahedian Atar movahedianatarmahdi@gmail.com"]
 description = "Core Functionality of Corrosive Engine"
 license = "AGPL-3.0-only OR LicenseRef-Proprietary"

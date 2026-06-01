@@ -8,7 +8,7 @@ edition = "2024"
 [dependencies]
 corrosive-ecs-core = { version = "0.1.0", path = "../corrosive-ecs-core" }
 corrosive-ecs-core-macro = { version = "0.1.0", path = "../corrosive-ecs-core-macro" }
-glam = "0.30.3"
+glam = "0.33.0"
 
 [build-dependencies]
 corrosive-ecs-core = {path = "../corrosive-ecs-core" , features = ["build"]}

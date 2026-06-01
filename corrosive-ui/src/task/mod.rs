@@ -31,6 +31,7 @@ impl<'a> RenderNode for UIRenderNode {
             label: Some("UI Render Pass"),
             color_attachments: &[Option::from(RenderPassColorAttachment {
                 view,
+                depth_slice: None,
                 resolve_target: None,
                 ops: Operations {
                     load: LoadOp::Clear(Color {
@@ -45,6 +46,7 @@ impl<'a> RenderNode for UIRenderNode {
             depth_stencil_attachment: None,
             timestamp_writes: None,
             occlusion_query_set: None,
+            multiview_mask: None,
         });
 
         for item in &self.buffers.read().buffers {
@@ -112,8 +114,8 @@ pub fn setup_ui_pass(graph: Res<RenderGraph>, buffers: Res<UIBuffers>) {
                 label: "ui_pipeline".into(),
                 layout: Some(&create_pipeline_layout(&PipelineLayoutDescriptor {
                     label: "ui_pipeline_layout".into(),
-                    bind_group_layouts: &[&bind_group_layout],
-                    push_constant_ranges: &[],
+                    bind_group_layouts: &[Option::from(&bind_group_layout)],
+                    immediate_size: 0,
                 })),
                 vertex: VertexState {
                     module: &(shader),
@@ -156,8 +158,8 @@ pub fn setup_ui_pass(graph: Res<RenderGraph>, buffers: Res<UIBuffers>) {
                     .into()],
                 }
                 .into(),
-                multiview: None,
                 cache: None,
+                multiview_mask: None,
             }),
         })
     });

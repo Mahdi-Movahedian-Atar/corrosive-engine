@@ -9,7 +9,7 @@ use corrosive_ecs_renderer_backend::render_graph::RenderNode;
 use corrosive_ecs_renderer_backend::winit::window::CursorIcon;
 use corrosive_ecs_renderer_backend::{wgpu, winit};
 use egui::{Context, Pos2};
-use egui_wgpu::{Renderer as EguiRenderer, ScreenDescriptor};
+use egui_wgpu::{Renderer as EguiRenderer, RendererOptions, ScreenDescriptor};
 use egui_winit::winit::event::WindowEvent;
 use egui_winit::State as EguiState;
 use std::sync::{Arc, LazyLock, Mutex};
@@ -141,6 +141,7 @@ impl RenderNode for EguiNode {
                 label: Some("Egui Render Pass"),
                 color_attachments: &[Some(wgpu::RenderPassColorAttachment {
                     view,
+                    depth_slice: None,
                     resolve_target: None,
                     ops: wgpu::Operations {
                         load: wgpu::LoadOp::Load,
@@ -150,6 +151,7 @@ impl RenderNode for EguiNode {
                 depth_stencil_attachment: None,
                 timestamp_writes: None,
                 occlusion_query_set: None,
+                multiview_mask: None,
             });
 
             renderer.render(
@@ -185,9 +187,7 @@ pub fn start_egui(
         lock.renderer = Some(EguiRenderer::new(
             get_device(),
             get_surface_format(),
-            None,
-            1,
-            false,
+            RendererOptions::default()
         ));
     }
     window_options

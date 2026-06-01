@@ -15,7 +15,7 @@ use corrosive_ecs_renderer_backend::public_functions::{
     create_pipeline_layout, create_sampler, create_shader_module, get_resolution_bind_group,
     get_resolution_bind_group_layout, get_surface_format, write_to_buffer,
 };
-use corrosive_ecs_renderer_backend::wgpu;
+use corrosive_ecs_renderer_backend::{bytemuck, wgpu};
 use corrosive_ecs_renderer_backend::wgpu::hal::DynCommandEncoder;
 use corrosive_ecs_renderer_backend::wgpu::{
     AddressMode, BindGroup, BindGroupEntry, BindGroupLayoutDescriptor, BindGroupLayoutEntry,
@@ -27,7 +27,7 @@ use corrosive_ecs_renderer_backend::wgpu::{
     VertexBufferLayout, VertexFormat, VertexState, VertexStepMode,
 };
 use corrosive_position::comp::{Position, UpdatePosition};
-use glam::Mat4;
+use corrosive_position::glam::Mat4;
 use std::ops::Deref;
 use std::sync::RwLockReadGuard;
 
@@ -163,11 +163,11 @@ impl Sprite2D {
                         layout: Some(&create_pipeline_layout(&PipelineLayoutDescriptor {
                             label: "rect_2d_pipeline_layout".into(),
                             bind_group_layouts: &[
-                                &bind_group_layout_asset.get().layout,
-                                get_resolution_bind_group_layout(),
-                                &material2d.get_bind_group_layout().get().layout,
+                                Some(&bind_group_layout_asset.get().layout),
+                                Some(get_resolution_bind_group_layout()),
+                                     Some(&material2d.get_bind_group_layout().get().layout),
                             ],
-                            push_constant_ranges: &[],
+                            immediate_size: 0,
                         })),
                         vertex: VertexState {
                             module: &create_shader_module(shader.0, shader.1.as_str()),
@@ -213,8 +213,8 @@ impl Sprite2D {
                             .into()],
                         }
                         .into(),
-                        multiview: None,
                         cache: None,
+                        multiview_mask: None,
                     }),
                 })
             },
